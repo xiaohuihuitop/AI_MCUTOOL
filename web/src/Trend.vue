@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type FunctionDirective } from 'vue'
 import { Download, Eraser, Pause, Play, RotateCcw } from 'lucide-vue-next'
 import { saveWaveform, type Sample } from './api'
 import { clamp, dataDomain, intervalStats, linePath, valueAt, type Domain } from './measurement'
@@ -121,6 +121,12 @@ async function exportWaveform() {
 }
 /** AI:恢复时间跟随与默认纵轴，不修改游标、颜色、显隐及设备。@returns 无。 */
 function resetView() { view.value = null; following.value = true; manualAxes.value = [null,null]; hover.value = null; if (!isBattery) channels.forEach((channel,index) => { channel.scale = [1,.5,2,.002][index]; channel.offset = 0 }) }
+/** AI:编辑中保留未提交的数字，同步滚轮及恢复视图设置的刻度。@param input 数字输入框。@param binding 已应用的通道参数及其前值。@returns 无。 */
+const vChannelValue: FunctionDirective<HTMLInputElement, number> = (input, binding) => {
+  if (input === document.activeElement && binding.value === binding.oldValue) return
+  const display = String(Number(binding.value.toPrecision(7)))
+  if (input.value !== display) input.value = display
+}
 /** AI:校验独立比例或偏移的输入，非法值明确停留在输入框。@param event 表单变化。@param index 通道序号。@param field 仅显示比例或偏移。@returns 无。 */
 function setChannelNumber(event: Event, index: number, field: 'scale' | 'offset') { const input = event.target as HTMLInputElement; if (input.reportValidity()) channels[index][field] = Number(input.value) }
 /** AI:设置分析游标，不允许零长度或交叉区间。@param event 输入事件。@param name A 或 B。@returns 无。 */
@@ -218,7 +224,7 @@ onBeforeUnmount(() => observer?.disconnect())
           <div class="reading-line"><div class="reading-number" :class="{stale:!live || latest[channel.key]?.stale}">{{latestValue(channel)}}<small>{{channel.unit}}</small></div><span class="quality" :class="{warning:quality(channel)!=='已应用校准'}">{{quality(channel)}}</span></div>
           <template v-if="!isBattery">
             <button class="curve-toggle" :aria-label="`${channel.label}曲线显示开关`" :aria-pressed="channel.visible" @click="channel.visible=!channel.visible;hover=null">{{channel.visible?'曲线显示':'曲线隐藏'}}</button>
-            <div class="channel-adjust"><label>V/格<input :value="Number(channel.scale.toPrecision(7))" type="number" min="0.000001" max="1000" step="any" required :aria-label="`${channel.label}每格电压`" @change="setChannelNumber($event,index,'scale')"/></label><label>偏移<input :value="Number(channel.offset.toPrecision(7))" type="number" step="any" required :aria-label="`${channel.label}上下偏移`" @change="setChannelNumber($event,index,'offset')"/></label></div>
+            <div class="channel-adjust"><label>V/格<input v-channel-value="channel.scale" type="number" min="0.000001" max="1000" step="any" required :aria-label="`${channel.label}每格电压`" @change="setChannelNumber($event,index,'scale')"/></label><label>偏移<input v-channel-value="channel.offset" type="number" step="any" required :aria-label="`${channel.label}上下偏移`" @change="setChannelNumber($event,index,'offset')"/></label></div>
           </template>
         </div>
       </div>
