@@ -288,13 +288,27 @@ def create_app(data_dir: Path, *, token: str | None = None, transport_factory=No
             client = str(hello.get("session_id", ""))
             runtime.session(client)
             cursors = {kind: max(0, history.sequence - (100 if kind == "events" else 300)) for kind, history in runtime.histories.items()}
+            preview_cursor = runtime.preview.sequence
             while True:
                 frame = {"status": runtime.snapshot(), "data": {}}
                 for kind in cursors:
-                    block = runtime.data(client, kind, cursors[kind], 200)
+                    block = runtime.data(client, kind, cursors[kind], 500 if kind == "measurements" else 200)
                     cursors[kind] = block["next"]
                     frame["data"][kind] = block
+                # AI:页面也可能在追赶后台。按本帧末尾的采样时间显示延迟，有积压时连续发送。
+                pending = cursors["measurements"] < runtime.histories["measurements"].sequence
+                status = frame["status"]
+                if pending and status["connected"]:
+                    tail = frame["data"]["measurements"]["items"][-1]
+                    if tail["device_id"] == status["device"]["device_id"] and tail["boot_id"] == status["device"]["boot_id"]:
+                        status["measurement_lag_ms"] = max(0, round((status["device_time_us"] - tail["t_us"]) / 1000))
+                if runtime.preview.sequence > preview_cursor:
+                    preview = runtime.preview.read(preview_cursor, 300)
+                    frame["data"]["preview"] = preview
+                    preview_cursor = preview["next"]
                 await asyncio.wait_for(ws.send_json(frame), timeout=3)
+                if pending:
+                    continue
                 try:
                     message = await asyncio.wait_for(ws.receive_json(), timeout=0.25)
                     if message == {"type": "heartbeat"}:

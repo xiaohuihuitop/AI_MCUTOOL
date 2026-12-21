@@ -86,6 +86,8 @@ export class ChannelHistory implements PointSource {
 export class WaveformHistory {
   readonly channels: ChannelHistory[]
   private cursor = 0
+  private clearedAtUs: number | null = null
+  private lastSeq = 0
   deviceId = ''
   bootId = ''
   context = ''
@@ -100,20 +102,36 @@ export class WaveformHistory {
     return true
   }
 
-  /** AI:只追加属于当前身份且未读过的样本。@param samples 按公共游标升序的一批数据。@returns 是否增加历史。 */
-  append(samples: Sample[]) {
+  /** AI:按序接收原始历史，清空后也可接收独立的新样本。@param samples 同一来源的测量批次。@param preview 是否独立读取。@returns 是否增加历史。 */
+  append(samples: Sample[], preview = false) {
+    if (preview && this.clearedAtUs === null) return false
     let changed = false
     for (const sample of samples) {
-      if (sample.cursor <= this.cursor || sample.device_id !== this.deviceId || sample.boot_id !== this.bootId) continue
-      this.cursor = sample.cursor
+      if (sample.device_id !== this.deviceId || sample.boot_id !== this.bootId) continue
+      if (!preview) {
+        if (sample.cursor <= this.cursor) continue
+        this.cursor = sample.cursor
+      }
+      if (this.clearedAtUs !== null && sample.t_us <= this.clearedAtUs) continue
+      // AI:两条读取路径的后台游标不同，同次启动的板端序号才可用于交接去重。
+      if (sample.seq !== undefined) {
+        if (sample.seq <= this.lastSeq) continue
+        // AI:同板重连或推送积压后，不让新读数跳过本图还需保留的中间一段。
+        if (preview && this.lastSeq && sample.seq !== this.lastSeq + 1) continue
+        this.lastSeq = sample.seq
+      }
       const channel = this.channels.find(channel => channel.channel === sample.channel)
       if (channel) { channel.append(sample); changed = true }
     }
     return changed
   }
 
-  /** AI:清空本组显示，不重置读取位置以免回放旧样本。@returns 无。 */
-  clear() { this.channels.forEach(channel => channel.clear()) }
+  /** AI:清空本组显示，保留原始读取位置。@param deviceTimeUs 清空时的板端时间，切换身份时清除界限。@returns 无。 */
+  clear(deviceTimeUs: number | null = null) {
+    this.clearedAtUs = deviceTimeUs
+    this.lastSeq = 0
+    this.channels.forEach(channel => channel.clear())
+  }
 }
 
 /** AI:转义CSV字段并阻止设备文本被表格软件解释为公式。@param value 字段。@returns 带双引号的CSV字段。 */

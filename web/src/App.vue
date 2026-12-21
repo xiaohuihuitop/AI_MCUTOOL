@@ -19,6 +19,7 @@ const lastUsbKey = 'mcutool.lastVerifiedUsb'
 const error = ref(''), notice = ref(''), pending = ref(''), lastRequest = ref('')
 const selectedKeys = ref([1]), pressMs = ref(100), gapMs = ref(100), repeat = ref(1)
 const samples = shallowRef<Sample[]>([])
+const preview = shallowRef<Sample[]>([])
 const uartRows = ref<any[]>([]), events = ref<any[]>([]), serialMode = ref('text'), sendMode = ref('text'), sendText = ref(''), baud = ref(115200)
 const records = ref<{id:string;files:string[]}[]>([]), takeoverOpen = ref(false), shutdownRequested = ref(false)
 const settingsSsid = ref(''), settingsPassword = ref(''), networkInfo = ref<any>(null)
@@ -99,6 +100,7 @@ async function start() {
         measurementCursor = sample.cursor
       }
       samples.value = batch
+      preview.value = frame.data.preview?.items ?? []
       uartRows.value = [...uartRows.value, ...frame.data.uart.items].slice(-300)
       events.value = [...events.value, ...frame.data.events.items].slice(-300)
       if (frame.data.uart.lost || frame.data.measurements.lost) notice.value = '页面显示缓存存在缺失，请检查原始记录。'
@@ -262,14 +264,14 @@ onBeforeUnmount(()=>{if(heartbeat)clearInterval(heartbeat);socket?.close()})
         </aside>
 
         <div class="measurement-column">
-          <Trend mode="battery" :samples="samples" :latest="state?.latest ?? {}" :device-id="state?.device.device_id ?? ''" :boot-id="state?.device.boot_id ?? ''" :runtime-id="state?.instance_id ?? ''" :sample-rate="state?.device.measurement?.sample_rate_hz" :live="connected">
+          <Trend mode="battery" :samples="samples" :preview="preview" :timing="state" :received-at="receivedAt" :latest="state?.latest ?? {}" :device-id="state?.device.device_id ?? ''" :boot-id="state?.device.boot_id ?? ''" :runtime-id="state?.instance_id ?? ''" :sample-rate="state?.device.measurement?.sample_rate_hz" :live="connected">
             <template #status><div class="measurement-state"><Power :size="14"/><strong>{{connected ? powerNames[board.power] : '供电状态未读取'}}</strong><span>·</span><span>充电器通路{{connected ? board.charge?'接通':'关闭' : '未读取'}}</span></div></template>
           </Trend>
         </div>
       </div>
 
       <div v-show="tab==='四路电压'">
-        <Trend mode="aux" :samples="samples" :latest="state?.latest ?? {}" :device-id="state?.device.device_id ?? ''" :boot-id="state?.device.boot_id ?? ''" :runtime-id="state?.instance_id ?? ''" :sample-rate="state?.device.measurement?.sample_rate_hz" :live="connected"/>
+        <Trend mode="aux" :samples="samples" :preview="preview" :timing="state" :received-at="receivedAt" :latest="state?.latest ?? {}" :device-id="state?.device.device_id ?? ''" :boot-id="state?.device.boot_id ?? ''" :runtime-id="state?.instance_id ?? ''" :sample-rate="state?.device.measurement?.sample_rate_hz" :live="connected"/>
       </div>
 
       <div v-show="tab==='串口与记录'" class="serial-grid">

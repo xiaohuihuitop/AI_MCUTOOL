@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type FunctionDirective } from 'vue'
 import { Download, Eraser, Pause, Play, RotateCcw } from 'lucide-vue-next'
-import { saveWaveform, type Sample } from './api'
+import { saveWaveform, type Sample, type Snapshot } from './api'
 import { clamp, dataDomain, intervalStats, linePath, valueAt, type Domain } from './measurement'
 import { WaveformHistory, waveformCsv, type ChannelHistory } from './waveform'
 
-const props = defineProps<{ samples: Sample[]; latest: Record<string, Sample>; deviceId: string; bootId: string; runtimeId: string; sampleRate?: number; live: boolean; mode: 'battery' | 'aux' }>()
+const props = defineProps<{
+  samples: Sample[]; preview: Sample[]; latest: Record<string, Sample>
+  timing: Pick<Snapshot, 'device_time_us' | 'measurement_lag_ms' | 'device_state_stale'> | null
+  receivedAt: number; deviceId: string; bootId: string; runtimeId: string
+  sampleRate?: number; live: boolean; mode: 'battery' | 'aux'
+}>()
 type Channel = { key: string; label: string; unit: string; color: string; visible: boolean; scale: number; offset: number }
 const isBattery = props.mode === 'battery'
 const channels = reactive<Channel[]>(isBattery ? [
@@ -70,6 +75,30 @@ const selectionBand = computed(() => {
 const hasValues = computed(() => series.value.some(rows => { let valid = 0; for (let i = 0; i < rows.length; i++) if (rows.at(i)!.value !== null && ++valid === 2) return true; return false }))
 const sampleCount = computed(() => series.value.reduce((sum, rows) => sum + rows.length, 0))
 const historyExpired = computed(() => series.value.some(rows => rows.evicted))
+const feedExpired = ref(false)
+watch(() => props.receivedAt, (_, __, cleanup) => {
+  feedExpired.value = false
+  const timer = setTimeout(() => { feedExpired.value = true }, 3000)
+  cleanup(() => clearTimeout(timer))
+})
+const communicationStale = computed(() => feedExpired.value || props.timing?.device_state_stale)
+const waveformState = computed(() => {
+  if (!props.live) return props.deviceId ? '已断开' : '未连接'
+  if (communicationStale.value) return '通信超时'
+  const readings = channels.map(channel => props.latest[channel.key])
+  const lag = props.timing?.measurement_lag_ms
+  const mode = paused.value ? '已暂停' : !following.value ? '历史' : ''
+  if (lag) {
+    const delay = Math.ceil(lag / 1000)
+    const source = readings.every(sample => sample && !sample.stale) ? '读数已更新' : '等待读数更新'
+    const current = available.value && props.timing?.device_time_us != null && props.timing.device_time_us / 1e6 - available.value.high < 1
+    const progress = current ? '后台正在补读历史' : '正在补读历史'
+    return [mode, `${progress}，落后约 ${delay} 秒`, source].filter(Boolean).join(' · ')
+  }
+  if (!readings.some(Boolean)) return '等待采样'
+  if (readings.every(sample => !sample || sample.stale)) return '无新采样'
+  return mode || '实时'
+})
 const durationText = computed(() => { const seconds = Math.max(0, Math.floor(available.value ? available.value.high - available.value.low : 0)); return `${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}` })
 const selectionExpired = computed(() => cursorReady.value && available.value && (cursorA.value! < available.value.low || cursorB.value! > available.value.high))
 
@@ -86,7 +115,7 @@ function format(value: number | null | undefined, digits = 3) { return value == 
 /** AI:显示当前设备的最新读数，暂停或隐藏曲线不改变该值。@param channel 通道信息。@returns 读数文本。 */
 function latestValue(channel: Channel) { const sample = props.latest[channel.key]; return sample?.device_id === props.deviceId && sample.boot_id === props.bootId ? format(sample.value === null ? null : sample.value * (channel.unit === 'mA' ? 1000 : 1)) : '—' }
 /** AI:保留校准质量和断线、过期提示。@param channel 通道信息。@returns 状态文字。 */
-function quality(channel: Channel) { const sample = props.latest[channel.key]; if (!sample) return '未读取'; if (!props.live || sample.stale) return '数据已过期'; return qualityNames[sample.quality] ?? sample.quality }
+function quality(channel: Channel) { const sample = props.latest[channel.key]; if (!sample) return '未读取'; if (!props.live || communicationStale.value || sample.stale) return '数据已过期'; return qualityNames[sample.quality] ?? sample.quality }
 /** AI:显示相对于本次设备历史起点的采样时间。@param time 设备绝对采样秒数。@returns 时间文本。 */
 function timeText(time: number) { const seconds = time - origin.value!; if (windowRange.value && windowRange.value.high - windowRange.value.low < 10) return `${seconds.toFixed(1)}s`; return seconds >= 3600 ? `${Math.floor(seconds/3600)}:${String(Math.floor(seconds/60)%60).padStart(2,'0')}:${String(Math.floor(seconds%60)).padStart(2,'0')}` : `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2,'0')}` }
 /** AI:按当前轴精度格式化刻度，极大或极小尺度使用科学计数。@param value 刻度值。@param index 轴或通道序号。@returns 刻度文本。 */
@@ -101,7 +130,10 @@ function togglePause() { if (!paused.value) frozen.value = history.channels.map(
 function followLatest() { paused.value = false; frozen.value = []; following.value = true; hover.value = null }
 /** AI:仅清空本图历史、时间起点和游标，不改变设备与其他图表。@returns 无。 */
 function clearWaveform() {
-  history.clear(); frozen.value = history.channels.map(channel => channel.snapshot()); revision.value++
+  // AI:补读时最新绘制的点可能早于点击两分钟，按收到快照后经过的时间推算点击边界。
+  const clock = props.timing?.device_time_us
+  history.clear(clock == null ? null : clock + (performance.now() - props.receivedAt) * 1000)
+  frozen.value = history.channels.map(channel => channel.snapshot()); revision.value++
   origin.value = null; cursorA.value = cursorB.value = null; view.value = null; following.value = true; hover.value = null
   exportMessage.value = ''; exportError.value = ''
 }
@@ -184,7 +216,8 @@ function wheel(event: WheelEvent) {
 watch(() => props.samples, samples => {
   const changed = history.select(`${props.runtimeId}/${props.deviceId}/${props.bootId}`, props.deviceId, props.bootId)
   if (changed) { paused.value=false;frozen.value=[];origin.value=null;cursorA.value=null;cursorB.value=null;resetView() }
-  if (history.append(samples) || changed) revision.value++
+  const appended = history.append(samples)
+  if (history.append(props.preview, true) || appended || changed) revision.value++
 }, { immediate: true })
 watch(available, range => { if (range && origin.value === null) origin.value=range.low; if (analysis.value) initializeCursors() }, { immediate: true })
 watch(analysis, enabled => { if (enabled) initializeCursors() })
@@ -210,7 +243,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <button class="button compact-button" @click="resetView"><RotateCcw :size="14"/>恢复视图</button>
         <button v-if="!following" class="button primary compact-button" @click="followLatest">回到实时</button>
       </div>
-      <span class="waveform-state" :data-count="sampleCount">{{paused?'已暂停':following?'实时':'历史'}} · {{sampleRate ? `${sampleRate} Hz · ` : ''}}{{durationText}}</span>
+      <span class="waveform-state" :data-count="sampleCount">{{waveformState}} · {{sampleRate ? `${sampleRate} Hz · ` : ''}}{{durationText}}</span>
     </div>
     <p v-if="historyExpired" class="analysis-warning">当前保留最近 4 小时</p>
     <p v-if="exportError" class="inline-error" role="alert">{{exportError}}</p><p v-else-if="exportMessage" class="analysis-note" role="status">{{exportMessage}}</p>
@@ -221,7 +254,7 @@ onBeforeUnmount(() => observer?.disconnect())
           <div class="channel-heading"><span v-if="isBattery" class="reading-label"><i class="line-swatch" :class="{dashed:index===1}"/>{{channel.label}}</span>
             <template v-else><button class="channel-select" :aria-pressed="active===index" :aria-label="`${channel.label}，选择Y轴刻度`" @click="active=index"><i class="line-swatch" :class="{dashed:active!==index}"/>{{channel.label}}</button><input class="channel-color" v-model="channel.color" type="color" :aria-label="`${channel.label}曲线颜色`"/></template>
           </div>
-          <div class="reading-line"><div class="reading-number" :class="{stale:!live || latest[channel.key]?.stale}">{{latestValue(channel)}}<small>{{channel.unit}}</small></div><span class="quality" :class="{warning:quality(channel)!=='已应用校准'}">{{quality(channel)}}</span></div>
+          <div class="reading-line"><div class="reading-number" :class="{stale:!live || communicationStale || latest[channel.key]?.stale}">{{latestValue(channel)}}<small>{{channel.unit}}</small></div><span class="quality" :class="{warning:quality(channel)!=='已应用校准'}">{{quality(channel)}}</span></div>
           <template v-if="!isBattery">
             <button class="curve-toggle" :aria-label="`${channel.label}曲线显示开关`" :aria-pressed="channel.visible" @click="channel.visible=!channel.visible;hover=null">{{channel.visible?'曲线显示':'曲线隐藏'}}</button>
             <div class="channel-adjust"><label>V/格<input v-channel-value="channel.scale" type="number" min="0.000001" max="1000" step="any" required :aria-label="`${channel.label}每格电压`" @change="setChannelNumber($event,index,'scale')"/></label><label>偏移<input v-channel-value="channel.offset" type="number" step="any" required :aria-label="`${channel.label}上下偏移`" @change="setChannelNumber($event,index,'offset')"/></label></div>

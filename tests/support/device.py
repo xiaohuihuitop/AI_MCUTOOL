@@ -102,7 +102,7 @@ class TestDevice:
             return {"device_id": self.device_id, "boot_id": self.boot, "protocol_version": 1, "firmware_version": "test-0.1.2",
                     "measurement": {"sample_rate_hz": 10, "battery_sensor": "INA226", "shunt_ohms": 0.02, "current_lsb_a": 0.000125, "battery_voltage_lsb_v": 0.00125},
                     "test_device": True, "capabilities": ["power.select", "keys.run", "charge.set", "charge.run", "charge.cancel", "telemetry.read", "uart.write"],
-                    "limits": {"keys": 5, "max_steps": 128, "max_sequence_ms": 600000, "hardware_verified": False}}
+                    "limits": {"keys": 5, "max_steps": 128, "max_sequence_ms": 600000, "measurement_records": 8192, "hardware_verified": False}}
         if method == "device.status":
             return {**self.state, "boot_id": self.boot, "device_id": self.device_id}
         if method == "control.claim":
@@ -121,9 +121,12 @@ class TestDevice:
             self.state.update(controller="", controller_active=False)
             return self.state
         if method == "telemetry.read":
-            rows = [r for r in self.samples if r["seq"] > params["measurement_after"]][:12]
+            # AI:模拟固件的环形缓存，序号从 1 开始，超前读取不会移动板端位置。
+            after = params["measurement_after"]
+            start = max(after, len(self.samples) - 8192)
+            rows = self.samples[start:start + 12]
             offset = params["uart_after"]
-            return {"measurements": {"items": rows, "next": rows[-1]["seq"] if rows else params["measurement_after"], "lost": 0},
+            return {"measurements": {"items": rows, "next": start + len(rows), "lost": start - after},
                     "events": {"items": [], "next": params["event_after"], "lost": 0},
                     "uart": {"data_hex": self.rx[offset:offset + 8192].hex(), "start": offset, "next": min(len(self.rx), offset + 8192), "lost": 0, "hardware_overflow_events": 0}}
         validate(method, params)

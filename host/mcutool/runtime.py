@@ -12,11 +12,12 @@ from .data import History, JobStore, Recorder
 from .errors import ToolError
 from .firmware_update import FirmwareUpdate, flash_application, usb_port
 from .locking import ProcessLock
-from .protocol import response_result, validate_telemetry
+from .protocol import MEASUREMENT_BATCH, response_result, validate_telemetry
 from .transports import HttpTransport, UsbTransport, normalize_http_address
 from .validation import READ_METHODS, RESOURCES, validate
 
 CONNECTION_ERRORS = {"CONNECTION_ERROR", "FRAME_CRC", "FRAME_LIMIT", "FRAME_JSON", "PROTOCOL_MISMATCH", "DEVICE_RESTARTED"}
+CHANNEL_COUNT = 6  # AI:固定采样顺序下，连续六条覆盖所有通道。
 
 
 class Runtime:
@@ -38,8 +39,11 @@ class Runtime:
         self.owner = None
         self.control_revision = 0
         self.rpc_lock, self.operation_lock, self.connection_lock = asyncio.Lock(), asyncio.Lock(), asyncio.Lock()
-        self.histories = {"measurements": History(6000), "uart": History(2000), "events": History(1000)}
+        # AI:快速补读时要能容纳一整块 8192 条的板上缓存，仍受原有字节预算限制。
+        self.histories = {"measurements": History(12000), "uart": History(2000), "events": History(1000)}
         self.latest = {}
+        self.preview = History(300)
+        self._reset_backlog()
         self.cursors = {"measurement_after": 0, "uart_after": 0, "event_after": 0}
         self.hardware_overflows = 0
         self.jobs = JobStore(self.data_dir / "jobs.sqlite3")
@@ -168,6 +172,7 @@ class Runtime:
             self.device_state = await self._rpc("device.status")
             self.last_state_at = time.monotonic()
             self.latest.clear()
+            self._reset_backlog()
             self.owner = None
             self.control_revision += 1
             self._event("connected", "工具已连接，尚未取得操作权", device_id=info["device_id"], boot_id=boot)
@@ -239,6 +244,7 @@ class Runtime:
                 raise ToolError("BUSY", "等待在途动作结束后再释放操作权")
             if self.device_claimed and self.connected:
                 self.device_state = await self._rpc("control.release", mutation=True)
+                self.last_state_at = time.monotonic()
                 self.device_claimed = False
             self.owner = None
             self.control_revision += 1
@@ -463,6 +469,63 @@ class Runtime:
                 return self.jobs.update(request_id, state=terminal, result=result, error=None)
             return {**job, "observed_action": result}
 
+    def _device_time_us(self, now: float) -> int:
+        """AI:从最近一次状态推算当前板端时间。@param now 本机单调秒数。@return 同一启动内的微秒数。"""
+        return int((self.device_state.get("uptime_ms", 0) + (now - self.last_state_at) * 1000) * 1000)
+
+    def _reset_backlog(self):
+        """AI:结束当前补读，重置独立读取位置，不改动记录游标。@return 无。"""
+        self.backlog_time_us = None
+        self.preview_after = 0
+        self.preview_upper = None
+        self.next_preview_at = 0.0
+
+    def _update_reading(self, record: dict):
+        """AI:同次启动的晚到历史不能覆盖更新读数。@param record 已验证的样本。@return 无。"""
+        channel = record["channel"]
+        if channel not in self.latest or record["seq"] >= self.latest[channel]["seq"]:
+            self.latest[channel] = record
+
+    async def _read_latest(self, block: dict):
+        """AI:从板端缓存独立读取新值，每轮至多额外发一次只读请求。@param block 已入库的顺序测量块。@return 无。"""
+        now = time.monotonic()
+        if now < self.next_preview_at:
+            return
+        if not self.preview_after:
+            capacity = self.info["limits"]["measurement_records"]
+            if type(capacity) is not int or not MEASUREMENT_BATCH <= capacity <= 9007199254740991 - block["next"]:
+                raise ToolError("PROTOCOL_MISMATCH", "工具报告的测量缓存容量无效")
+            # AI:发生覆盖时首条序号和容量能直接确定末尾。未满时在有界范围内逐轮二分定位。
+            self.preview_upper = block["items"][0]["seq"] - 1 + capacity
+            self.preview_after = block["next"]
+            if block["lost"]:
+                self.preview_after = self.preview_upper - CHANNEL_COUNT
+                self.preview_upper = None
+        after = self.preview_after
+        if self.preview_upper is not None:
+            after = (max(after, block["next"]) + self.preview_upper) // 2
+        cursors = {**self.cursors, "measurement_after": after}
+        packet = await self._rpc("telemetry.read", cursors)
+        validate_telemetry(packet, cursors, self.info["boot_id"])
+        preview = packet["measurements"]
+        if self.preview_upper is not None:
+            if preview["items"]:
+                self.preview_after = preview["next"]
+            else:
+                self.preview_upper = after
+            if self.preview_upper - self.preview_after <= MEASUREMENT_BATCH:
+                # AI:从已确认存在的位置前移一轮，确保六个通道都有真实读数。
+                self.preview_after -= CHANNEL_COUNT
+                self.preview_upper = None
+            return
+        self.preview_after = preview["next"]
+        self.next_preview_at = now + .1
+        received = time.time()
+        for item in preview["items"]:
+            record = {**item, "device_id": self.info["device_id"], "received_at": received}
+            self._update_reading(record)
+            self.preview.append(record)
+
     def _ingest(self, packet: dict):
         """AI:采集源数据并分发给独立缓存及记录器。@param packet 设备数据包。@return 无。"""
         validate_telemetry(packet, self.cursors, self.info["boot_id"])
@@ -475,7 +538,7 @@ class Runtime:
                 record = self.histories[source].append({**item, "received_at": received, "device_id": self.info["device_id"], "boot_id": self.info["boot_id"]})
                 self.recorder.emit(source, record)
                 if source == "measurements":
-                    self.latest[item["channel"]] = record
+                    self._update_reading(record)
             self.cursors[cursor_key] = block["next"]
         uart = packet["uart"]
         if uart.get("lost", 0):
@@ -521,9 +584,18 @@ class Runtime:
                         last_renew = now
                     if now - last_status >= 0.5:
                         self.device_state = await self._rpc("device.status")
-                        self.last_state_at = now
+                        self.last_state_at = time.monotonic()
                         last_status = now
-                    self._ingest(await self._rpc("telemetry.read", dict(self.cursors)))
+                    packet = await self._rpc("telemetry.read", dict(self.cursors))
+                    self._ingest(packet)
+                    block = packet["measurements"]
+                    rows = block["items"]
+                    # AI:只有仍在推进的满批次才可能有积压，停采时空包不能触发加速。
+                    if len(rows) == MEASUREMENT_BATCH and self._device_time_us(time.monotonic()) - rows[-1]["t_us"] > 1_000_000:
+                        self.backlog_time_us = rows[-1]["t_us"]
+                        await self._read_latest(block)
+                    elif self.backlog_time_us is not None:
+                        self._reset_backlog()
             except ToolError as exc:
                 await self._lost(exc, transport)
             except (KeyError, TypeError, ValueError) as exc:
@@ -531,7 +603,9 @@ class Runtime:
             except Exception as exc:
                 await self._lost(ToolError("INTERNAL_ERROR", f"采集处理异常，已停止设备通信：{type(exc).__name__}"), transport)
             finally:
-                await asyncio.sleep(0.04 if self.connected else 0.2)
+                # AI:补读期间每批仍释放连接锁，给控制、记录和其他客户端留出调度时间。
+                delay = .01 if self.backlog_time_us is not None else .04
+                await asyncio.sleep(delay if self.connected else .2)
 
     def snapshot(self) -> dict:
         """AI:返回公共状态，不暴露令牌或控制秘密。@return 状态快照，未采集值不会补零。"""
@@ -539,14 +613,17 @@ class Runtime:
         clients = [{k: v for k, v in session.items() if k != "deadline"} | {"active": session["deadline"] > now}
                    for session in self.sessions.values()]
         owner = self.sessions.get(self.owner)
+        device_time = self._device_time_us(now) if self.last_state_at else None
+        lag = round((device_time - self.backlog_time_us) / 1000) if self.connected and self.backlog_time_us is not None else 0
         latest = {}
         for channel, item in self.latest.items():
             age = max(0, (wall - item["received_at"]) * 1000)
             if "t_us" in item and self.last_state_at:
-                age = max(age, self.device_state.get("uptime_ms", 0) + (now - self.last_state_at) * 1000 - item["t_us"] / 1000)
+                age = max(age, (device_time - item["t_us"]) / 1000)
             latest[channel] = {**item, "age_ms": round(age), "stale": not self.connected or age > 3000}
         return {"version": __version__, "instance_id": self.instance_id, "test_mode": self.test_mode, "stopping": self.stopping or self.closing,
                 "connected": self.connected, "connection": self.connection, "device": self.info,
+                "device_time_us": device_time, "measurement_lag_ms": lag,
                 "device_state": self.device_state, "device_state_stale": not self.connected or now - self.last_state_at > 3000 / 1000,
                 "control": {"owner": {k: v for k, v in owner.items() if k != "deadline"} if owner else None,
                             "owner_active": bool(owner and owner["deadline"] > now), "revision": self.control_revision, "device_claimed": self.device_claimed},

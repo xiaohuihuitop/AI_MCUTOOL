@@ -7,6 +7,7 @@ import re
 from .errors import ToolError
 
 VERSION = 1
+MEASUREMENT_BATCH = 12  # AI:与板端 tool_measure_read 单次返回上限一致。
 MAX_PAYLOAD = 32768  # AI:与固件共用的单帧上限，避免损坏长度导致无界分配。
 MAGIC = b"AMCU"
 
@@ -88,7 +89,7 @@ def validate_telemetry(packet: dict, cursors: dict, boot_id: str):
 
     if not isinstance(packet, dict):
         fail()
-    for source, cursor_key, limit in (("measurements", "measurement_after", 12), ("events", "event_after", 8)):
+    for source, cursor_key, limit in (("measurements", "measurement_after", MEASUREMENT_BATCH), ("events", "event_after", 8)):
         block = packet.get(source)
         if not isinstance(block, dict) or not isinstance(block.get("items"), list) or len(block["items"]) > limit or not integer(block.get("next")) or not integer(block.get("lost")):
             fail()
