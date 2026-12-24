@@ -6,7 +6,7 @@ from .errors import ToolError
 READ_METHODS = {"device.info", "device.status", "network.status", "calibration.get", "action.get"}
 RESOURCES = {"power.select": "power", "charge.set": "power", "charge.run": "power", "charge.cancel": "cancel", "timing.set": "power",
              "outputs.run": "power", "outputs.cancel": "cancel",
-             "keys.run": "keys", "action.cancel": "cancel", "uart.configure": "uart", "uart.tx": "uart",
+             "keys.run": "keys", "keys.loop": "keys", "action.cancel": "cancel", "uart.configure": "uart", "uart.tx": "uart",
              "uart.write": "uart", "calibration.set": "measurement", "network.configure": "network", "network.connect": "network"}
 BAUDRATES = (9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600)
 CHANNELS = ("battery_v", "battery_i", "ain1", "ain2", "ain3", "ain4")
@@ -30,9 +30,9 @@ def validate(method: str, params: dict) -> None:
     elif method in ("charge.set", "uart.tx"):
         fields = {"enabled"}
         valid = type(params.get("enabled")) is bool
-    elif method == "keys.run":
-        fields = {"steps", "repeat"}
-        steps, repeat = params.get("steps"), params.get("repeat")
+    elif method in ("keys.run", "keys.loop"):
+        fields = {"steps", "repeat"} if method == "keys.run" else {"steps"}
+        steps, repeat = params.get("steps"), params.get("repeat", 1)
         valid = isinstance(steps, list) and 1 <= len(steps) <= 128 and integer(repeat, 1, 1000)
         if valid:
             valid = all(isinstance(s, dict) and set(s) == {"mask", "duration_ms"} and integer(s["mask"], 0, 31) and integer(s["duration_ms"], 10, 60000) for s in steps)

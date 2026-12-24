@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { Activity, Cable, Check, ChevronDown, CircleHelp, Download, Gauge, KeyRound, Link, LockKeyhole, Pause, Play, Power, Radio, RefreshCw, Settings2, Square, Terminal, Unplug, Wifi, X } from 'lucide-vue-next'
+import { Activity, Cable, Check, ChevronDown, CircleHelp, Download, Gauge, Link, LockKeyhole, Pause, Power, Radio, RefreshCw, Settings2, Square, Terminal, Unplug, Wifi, X } from 'lucide-vue-next'
 import Trend from './Trend.vue'
 import BoardModel from './BoardModel.vue'
 import ToolUpdate from './ToolUpdate.vue'
 import FirmwareUpdate from './FirmwareUpdate.vue'
+import KeyActionEditor from './KeyActionEditor.vue'
 import { version as appVersion } from '../package.json'
 import { api, download, exportDiagnostics, getSession, setSession, token, type Job, type Sample, type Snapshot } from './api'
 import { desktopCommand, desktopSession, isDesktop } from './desktop'
@@ -17,7 +18,6 @@ const ports = ref<UsbPort[]>([]), port = ref(''), address = ref(''), deviceToken
 let manualPort: UsbPort | undefined
 const lastUsbKey = 'mcutool.lastVerifiedUsb'
 const error = ref(''), notice = ref(''), pending = ref(''), lastRequest = ref('')
-const selectedKeys = ref([1]), pressMs = ref(100), gapMs = ref(100), repeat = ref(1)
 const samples = shallowRef<Sample[]>([])
 const preview = shallowRef<Sample[]>([])
 const uartRows = ref<any[]>([]), events = ref<any[]>([]), serialMode = ref('text'), sendMode = ref('text'), sendText = ref(''), baud = ref(115200)
@@ -46,7 +46,7 @@ function clearActivity() {
   hiddenJobIds.value = ids
 }
 const board = computed(() => state.value?.device_state ?? {})
-const keyJob = computed(() => activeJobs.value.find(j => j.method === 'keys.run'))
+const keyJob = computed(() => activeJobs.value.find(j => j.method === 'keys.run' || j.method === 'keys.loop'))
 const powerBusy = computed(() => Boolean(board.value.charge_cycle_id || board.value.output_sequence_id) || activeJobs.value.some(j => ['power.select','charge.set','charge.run','outputs.run','timing.set'].includes(j.method)))
 const uartBusy = computed(() => activeJobs.value.some(j => j.method.startsWith('uart.')))
 const recording = computed(() => state.value?.recording.state === 'recording')
@@ -56,7 +56,7 @@ const labels: Record<string,string> = {battery_v:'电池接口电压',battery_i:
 const powerNames: Record<string,string> = {off:'关闭',battery:'真实电池',external:'外部电源'}
 const qualityNames: Record<string,string> = {uncalibrated:'未校准',calibrated:'已应用校准',invalid_calibration:'校准无效',outside_calibrated_range:'超出校准范围',out_of_range:'超量程',sensor_error:'读取失败'}
 const jobNames: Record<string,string> = {accepted:'已受理',running:'执行中',succeeded:'已完成',cancelled:'已取消',failed:'失败',unknown:'结果未知'}
-const methodNames: Record<string,string> = {'power.select':'供电选择','charge.set':'充电通路','keys.run':'按键操作','action.cancel':'取消按键','uart.tx':'串口发送开关','uart.configure':'串口设置','uart.write':'串口发送','calibration.set':'保存校准','network.configure':'保存配网','network.connect':'连接Wi-Fi','timing.set':'切换间隔'}
+const methodNames: Record<string,string> = {'power.select':'供电选择','charge.set':'充电通路','keys.run':'按键操作','keys.loop':'持续按键动作','action.cancel':'取消按键','uart.tx':'串口发送开关','uart.configure':'串口设置','uart.write':'串口发送','calibration.set':'保存校准','network.configure':'保存配网','network.connect':'连接Wi-Fi','timing.set':'切换间隔'}
 const serialDisplay = computed(() => {
   if (serialMode.value === 'hex') return uartRows.value.map(row => row.data_hex.match(/.{1,2}/g)?.join(' ').toUpperCase() ?? '').join('\n')
   // AI:连续块一起解码，避免UTF-8字符跨块时显示成两个替换字符。
@@ -158,13 +158,19 @@ async function command(method: string, params: Record<string,unknown>) { await r
   const job: Job = await api('/api/commands','POST',{request_id:requestId,method,params})
   notice.value = `${methodNames[method] ?? method}：${jobNames[job.state] ?? job.state}`
 }) }
-/** AI:切换选择的组合按键。@param key 1到5。@returns 无。 */
-function selectKey(key: number) { selectedKeys.value = selectedKeys.value.includes(key) ? selectedKeys.value.filter(k=>k!==key) : [...selectedKeys.value,key] }
-/** AI:将有限点击参数提交给板上计时。@param key 可选单击通道。@returns 完成提交。 */
-async function press(key?: number) {
-  const mask = key ? 1 << (key-1) : selectedKeys.value.reduce((m,k)=>m|(1<<(k-1)),0)
-  if (!mask) { error.value = '至少选择一个按键'; return }
-  await command('keys.run',{steps:[{mask,duration_ms:key ? 100 : pressMs.value},{mask:0,duration_ms:key ? 100 : gapMs.value}],repeat:key ? 1 : repeat.value})
+/** AI:等待持续按键拿到当前板上动作编号后取消，不重发原动作。@returns 取消任务提交完成。 */
+async function cancelKeyAction() {
+  const requestId = keyJob.value?.request_id
+  if (!requestId) return
+  await run('cancel-key', async () => {
+    let actionId = keyJob.value?.action_id ?? null
+    for (let i = 0; !actionId && i < 30; i++) {
+      await new Promise(resolve => setTimeout(resolve, 100))
+      actionId = (await api('/api/jobs/' + requestId)).action_id ?? null
+    }
+    if (!actionId) throw new Error('板上动作编号尚未返回，请稍后再试')
+    await command('action.cancel', {action_id: actionId})
+  })
 }
 /** AI:格式化测量，缺失不补零。@param channel 通道。@returns 显示字符串。 */
 function valueText(channel: string) {
@@ -255,12 +261,7 @@ onBeforeUnmount(()=>{if(heartbeat)clearInterval(heartbeat);socket?.close()})
             <div class="rating-line"><span>主通路目标 <b>2.8–12V / 3A</b></span><span>充电目标 <b>5V / 2A</b></span></div>
           </section>
 
-          <section class="panel"><div class="panel-title"><h2><KeyRound :size="18"/>按键模拟</h2><span class="badge" :class="{teal:keyJob}">{{ keyJob?'执行中':'空闲' }}</span></div>
-            <div class="key-bank"><div v-for="key in 5" :key="key" class="key-channel"><button class="key-cap" :class="{selected:selectedKeys.includes(key),pressed:(board.keys_mask & (1<<(key-1)))!==0}" :aria-pressed="selectedKeys.includes(key)" @click="selectKey(key)"><span class="pin-light"></span>K{{key}}</button><button class="text-button" :disabled="!canWrite || !!keyJob" @click="press(key)">单击</button></div></div>
-            <p class="hint">选中多个按键可同时按下。</p><div class="three-fields"><label>按下 / ms<input v-model.number="pressMs" type="number" min="10" max="60000"/></label><label>释放 / ms<input v-model.number="gapMs" type="number" min="10" max="60000"/></label><label>次数<input v-model.number="repeat" type="number" min="1" max="1000"/></label></div>
-            <div class="button-row"><button class="button primary grow" :disabled="!canWrite || !!keyJob || !!pending" @click="press()"><Play :size="15"/>执行按键</button><button class="button" :disabled="!canWrite || !keyJob?.action_id" @click="command('action.cancel',{action_id:keyJob!.action_id})"><Square :size="14"/>取消</button></div>
-            <p class="hint">动作在工具上计时，结束或取消后释放按键。</p>
-          </section>
+          <KeyActionEditor :can-write="!!canWrite" :busy="!!keyJob || !!pending" :job="keyJob" :board-mask="Number(board.keys_mask ?? 0)" :command="command" :cancel="cancelKeyAction"/>
         </aside>
 
         <div class="measurement-column">

@@ -6,6 +6,7 @@
 | --- | --- |
 | `press_keys` | keys为1～5的非重复通道；press_ms与release_ms各10～60000；count为1～1000；总时长≤600000ms |
 | `run_key_sequence` | 每步mask为0～31，duration_ms为10～60000；最多128步；repeat为1～1000，总时长≤600000ms |
+| `run_key_loop` | 使用同样的步骤限制，后台按600000ms单轮上限自动接续，直到用`cancel_keys`取消 |
 | `power_select` | source为off、battery或external；控制信号先断后通，不保证设备立即完全掉电 |
 | `charge_set` | enabled为布尔值；只有真实电池供电且未切换时可开启 |
 | `uart_configure` | 9600、19200、38400、57600、115200、230400、460800、921600；固定8N1，配置前禁TX |

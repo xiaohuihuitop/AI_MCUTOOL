@@ -156,6 +156,30 @@ def test_cancel_finishes_cancellation_but_marks_original_keys_cancelled(connecte
     assert http.post("/api/read", headers=a, json={"method": "device.status", "params": {}}).json()["keys_mask"] == 0
 
 
+def test_infinite_key_loop_repeats_valid_chunks_until_cancelled(connected, monkeypatch):
+    """AI:持续按键由后台按固件上限分块接续，取消当前板上动作同时结束循环。@param connected 夹具。@return 无。"""
+    monkeypatch.setattr("mcutool.runtime.KEY_LOOP_CHUNK_MS", 300)
+    http, a, _, device, _ = connected
+    params = {"steps": [{"mask": 3, "duration_ms": 100}, {"mask": 7, "duration_ms": 100}, {"mask": 3, "duration_ms": 100}]}
+    assert submit(http, a, "loop", "keys.loop", params).is_success
+    action_id = None
+    deadline = time.monotonic() + 2
+    while not action_id and time.monotonic() < deadline:
+        action_id = http.get("/api/jobs/loop", headers=a).json()["action_id"]
+        time.sleep(.02)
+    assert action_id
+    deadline = time.monotonic() + 2
+    while sum(request["method"] == "keys.run" for request in device.requests) < 2 and time.monotonic() < deadline:
+        time.sleep(.02)
+    assert sum(request["method"] == "keys.run" for request in device.requests) >= 2
+    action_id = http.get("/api/jobs/loop", headers=a).json()["action_id"]
+    assert submit(http, a, "loop-cancel", "action.cancel", {"action_id": action_id}).is_success
+    assert wait_job(http, a, "loop-cancel")["state"] == "succeeded"
+    result = wait_job(http, a, "loop")
+    assert result["state"] == "cancelled"
+    assert http.post("/api/read", headers=a, json={"method": "device.status", "params": {}}).json()["keys_mask"] == 0
+
+
 def test_unknown_result_is_not_replayed_on_manual_reconnection(connected):
     """AI:已执行但回复丢失的命令保持未知，重连不重新点击。@param connected 夹具。@return 无。"""
     http, a, _, device, _ = connected

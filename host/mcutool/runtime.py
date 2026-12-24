@@ -18,6 +18,7 @@ from .validation import READ_METHODS, RESOURCES, validate
 
 CONNECTION_ERRORS = {"CONNECTION_ERROR", "FRAME_CRC", "FRAME_LIMIT", "FRAME_JSON", "PROTOCOL_MISMATCH", "DEVICE_RESTARTED"}
 CHANNEL_COUNT = 6  # AI:固定采样顺序下，连续六条覆盖所有通道。
+KEY_LOOP_CHUNK_MS = 600000  # AI:每轮持续按键仍遵守固件的单次最长时长。
 
 
 class Runtime:
@@ -49,6 +50,7 @@ class Runtime:
         self.jobs = JobStore(self.data_dir / "jobs.sqlite3")
         self.recorder = Recorder(self.data_dir)
         self.active_jobs: dict[str, str] = {}
+        self.key_loop_stops: set[str] = set()
         self.job_tasks: set[asyncio.Task] = set()
         self.worker = None
         self.stopping = False
@@ -408,6 +410,15 @@ class Runtime:
         confirmed_terminal = False
         try:
             self.jobs.update(request_id, state="running")
+            if method == "keys.loop":
+                result = await self._run_key_loop(request_id, params)
+                state = result.pop("_state", "succeeded")
+                record = self.jobs.update(request_id, state=state, result=result, finished_at=time.time())
+                confirmed_terminal = True
+                self._event("command_finished", "操作已取得执行结果", job=record)
+                return
+            if method == "action.cancel":
+                self._mark_key_loop_stop(params["action_id"])
             result = await self._rpc(method, params, request_id=request_id, mutation=True)
             if "action_id" in result:
                 self.jobs.update(request_id, action_id=result["action_id"], result=result)
@@ -450,6 +461,38 @@ class Runtime:
                 self._event("state_refresh_failed", exc.message)
                 if exc.code in CONNECTION_ERRORS:
                     await self._lost(exc)
+
+    def _mark_key_loop_stop(self, action_id: int):
+        """AI:按当前板上动作编号停止对应的后台无限循环。@param action_id 板上动作编号。@returns 无。"""
+        for request_id in self.active_jobs:
+            job = self.jobs.get(request_id)
+            if job and job.get("method") == "keys.loop" and job.get("action_id") == action_id:
+                self.key_loop_stops.add(request_id)
+
+    async def _run_key_loop(self, request_id: str, params: dict) -> dict:
+        """AI:按固件单次时长限制循环提交按键序列，直到取消或通信失败。@param request_id 原始任务编号。@param params 按键步骤。@returns 最后一轮执行证据及循环终态。"""
+        steps = params["steps"]
+        duration = sum(step["duration_ms"] for step in steps)
+        chunk_repeat = max(1, min(1000, KEY_LOOP_CHUNK_MS // duration))
+        round_number = 0
+        last_result: dict = {}
+        try:
+            while request_id not in self.key_loop_stops:
+                round_number += 1
+                internal_id = f"{request_id[:32]}-loop-{round_number}"
+                result = await self._rpc("keys.run", {"steps": steps, "repeat": chunk_repeat},
+                                         request_id=internal_id, mutation=True)
+                last_result = result
+                self.jobs.update(request_id, action_id=result["action_id"], result={**result, "round": round_number})
+                while result.get("state") == "running":
+                    await asyncio.sleep(0.05)
+                    result = await self._rpc("action.get", {"action_id": result["action_id"]})
+                last_result = result
+                if result.get("state") == "cancelled":
+                    return {**result, "_state": "cancelled", "round": round_number}
+            return {**last_result, "_state": "cancelled", "round": round_number}
+        finally:
+            self.key_loop_stops.discard(request_id)
 
     async def reconcile(self, token: str, request_id: str):
         """AI:通过既有动作编号核对未知结果，不重发原操作。@param token 会话；request_id 任务。@return 当前证据。"""

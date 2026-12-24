@@ -193,6 +193,11 @@ def build_server(data_dir: Path) -> FastMCP:
         return await write("keys.run", request_id, {"steps": steps, "repeat": repeat})
 
     @server.tool()
+    async def run_key_loop(steps: list[dict], request_id: str) -> dict:
+        """AI:持续执行按键序列直到取消。@param steps 每步mask与duration_ms；request_id 稳定编号。@return 后台任务，按固件单轮上限接续，失联不重放。"""
+        return await write("keys.loop", request_id, {"steps": steps})
+
+    @server.tool()
     async def cancel_keys(action_id: StrictInt, request_id: str) -> dict:
         """AI:取消指定按键动作并释放其按键，不改供电或充电。@param action_id 板上动作编号；request_id 取消请求编号。@return 可查询任务。"""
         return await write("action.cancel", request_id, {"action_id": action_id})

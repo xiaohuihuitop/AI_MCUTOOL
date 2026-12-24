@@ -1,8 +1,8 @@
 {
   "repository": "xiaohuihuitop/AI_MCUTOOL",
-  "tag": "v1.1.3",
-  "version": "1.1.3",
+  "tag": "v1.1.4",
+  "version": "1.1.4",
   "firmware_version": "0.1.4",
-  "installer": "MCUTOOL-1.1.3-windows-x64-setup.exe",
-  "sha256": "65afaa668cbdfff3800dd4031636c43c12cad297ebeb78725c7fcad753e9ee18"
+  "installer": "MCUTOOL-1.1.4-windows-x64-setup.exe",
+  "sha256": "eb5c0306c9ee6997fc9e641273b56af150bc3366ad7b107d9ab2fdb1e0fda627"
 }

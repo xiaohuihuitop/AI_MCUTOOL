@@ -38,7 +38,7 @@ metadata:
 
 - 修改设备前调用 `claim_control()`。已有操作者时先查询状态，只有用户允许交接才使用 `takeover=true`，传入刚观测的后台及设备状态版本。有在途动作时不能接管。用户已授权的测试流程不必为每个常规步骤重复确认。
 - 每个写操作先生成并保存独立 `request_id`。调用返回已受理/执行中时，用 `job_status(request_id)` 取得终态；超时不表示未执行。`job_reconcile` 只查询已知板上动作的执行证据，不重放操作。结果未知时先核对状态和项目证据。
-- 按键由板上计时，使用 `press_keys` 或 `run_key_sequence`；不要用网络等待拆成按下/释放。取消使用 `cancel_keys`，仅释放该动作的按键。
+- 按键由板上计时，使用 `press_keys`、`run_key_sequence` 或 `run_key_loop`；不要用网络等待拆成按下/释放。取消使用 `cancel_keys`，仅释放该动作的按键。
 - 真实电池、外部电源和充电通路的定时组合，在设备声明 `outputs.run` 时使用 `run_output_sequence` 一次下发，由 ESP32 计时。AI 指定每步状态、时长、重复次数、完成和取消状态；通信延迟不参与步骤计时。仅充电器反复插拔也可用 `run_charge_cycle`。
 - `power_select` 只选择供电通路，不调节外部电源。`charge_set(true)` 要求真实电池通路；切换/关闭主供电前先显式关充电。关闭通路不代表电压立即为零。
 - UART 默认为 TX 高阻，RX 独立接收；发送前显式 `uart_tx(true)`，被测设备掉电前显式禁 TX，并确认完成。发送完成不表示对端处理成功。`uart_write` 为十六进制原始字节，文本需按项目编码转换，不自动附加换行或拆分超限消息。
