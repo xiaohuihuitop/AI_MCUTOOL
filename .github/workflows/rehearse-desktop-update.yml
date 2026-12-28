@@ -79,7 +79,19 @@ jobs:
         env:
           PREVIOUS: '1.1.4'
           TEST_DRAFT_OFFLINE: 'true'
-        run: node tests/desktop/published-upgrade.mjs
+        run: |
+          # AI:安装器以用户身份重启后不会继承旧进程的测试参数，仅为隔离机上的工作台设置回环调试端口。
+          $key=[Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments')
+          $app='mcutool-desktop.exe'
+          if ($null -ne $key.GetValue($app)) { throw '测试机已有工作台专用参数，停止验收' }
+          try {
+            $key.SetValue($app,'--remote-debugging-address=127.0.0.1 --remote-debugging-port=29756')
+            node tests/desktop/published-upgrade.mjs
+            if ($LASTEXITCODE) { throw '旧版升级验收失败' }
+          } finally {
+            $key.DeleteValue($app,$false)
+            $key.Dispose()
+          }
       - name: 重开升级后的工作台复测按键、文件和原有功能
         run: |
           $install=Join-Path $env:LOCALAPPDATA 'MCU TOOL'
