@@ -50,6 +50,8 @@ class Runtime:
         self.jobs = JobStore(self.data_dir / "jobs.sqlite3")
         self.recorder = Recorder(self.data_dir)
         self.active_jobs: dict[str, str] = {}
+        self.key_started: dict[str, asyncio.Event] = {}  # AI:板上动作编号就绪后，才能按原请求松开按键。
+        self.key_finished = asyncio.Event()  # AI:释放后立即通知工作台，避免连续点按受常规刷新间隔限制。
         self.key_loop_stops: set[str] = set()
         self.job_tasks: set[asyncio.Task] = set()
         self.worker = None
@@ -392,6 +394,8 @@ class Runtime:
             if method in ("charge.run", "charge.cancel", "outputs.run", "outputs.cancel") and method not in self.info["capabilities"]:
                 raise ToolError("METHOD_NOT_FOUND", f"当前固件未提供板上命令 {method}")
             resource = RESOURCES[method]
+            if method == "keys.stop" and params["request_id"] not in self.key_started:
+                raise ToolError("NOT_FOUND", "该按键操作已结束或不存在")
             if resource != "cancel" and resource in self.active_jobs.values():
                 raise ToolError("BUSY", "该功能仍有在途动作，未排队新操作")
             record = self.jobs.accept(request_id, fingerprint, {
@@ -399,6 +403,8 @@ class Runtime:
                 "device_id": self.info["device_id"], "boot_id": self.info["boot_id"],
                 "actor": self.sessions[token]["name"], "actor_id": self.sessions[token]["id"], "action_id": None})
             self.active_jobs[request_id] = resource
+            if resource == "keys":
+                self.key_started[request_id] = asyncio.Event()
             self._event("command_accepted", "操作请求已记录", job=record)
             task = asyncio.create_task(self._run_job(request_id, method, params))
             self.job_tasks.add(task)
@@ -419,9 +425,14 @@ class Runtime:
                 return
             if method == "action.cancel":
                 self._mark_key_loop_stop(params["action_id"])
-            result = await self._rpc(method, params, request_id=request_id, mutation=True)
+            if method == "keys.stop":
+                result = await self._stop_keys(request_id, params["request_id"])
+            else:
+                result = await self._rpc(method, params, request_id=request_id, mutation=True)
             if "action_id" in result:
                 self.jobs.update(request_id, action_id=result["action_id"], result=result)
+                if method == "keys.run":
+                    self.key_started[request_id].set()
                 while result.get("state") == "running":
                     await asyncio.sleep(0.05)
                     result = await self._rpc("action.get", {"action_id": result["action_id"]})
@@ -451,6 +462,12 @@ class Runtime:
                 self.jobs.update(request_id, state="unknown", error=self.last_error)
         finally:
             self.active_jobs.pop(request_id, None)
+            started = self.key_started.pop(request_id, None)
+            if started:
+                started.set()
+            if started or method == "keys.stop":
+                self.key_finished.set()
+                self.key_finished = asyncio.Event()
         # AI:后续状态查询不能覆盖已经持久化的执行证据。
         if confirmed_terminal and self.connected:
             try:
@@ -461,6 +478,21 @@ class Runtime:
                 self._event("state_refresh_failed", exc.message)
                 if exc.code in CONNECTION_ERRORS:
                     await self._lost(exc)
+
+    async def _stop_keys(self, request_id: str, target: str) -> dict:
+        """AI:等待本次按键的板上编号后取消，不能误停下一次按键。@param request_id 停止请求编号。@param target 原按键请求编号。@return 板上取消结果或已结束的动作记录。"""
+        started = self.key_started.get(target)
+        # AI:持续循环换轮时会更换板上编号，不能使用上一轮的编号。
+        while started and not started.is_set():
+            await started.wait()
+        job = self.jobs.get(target)
+        if job["state"] in ("cancelled", "succeeded"):
+            return job["result"]
+        if target not in self.key_started or not job["action_id"]:
+            raise ToolError("EVIDENCE_UNAVAILABLE", "未确认本次按键的执行结果，请核对工具板状态")
+        if job["method"] == "keys.loop":
+            self.key_loop_stops.add(target)
+        return await self._rpc("action.cancel", {"action_id": job["action_id"]}, request_id=request_id, mutation=True)
 
     def _mark_key_loop_stop(self, action_id: int):
         """AI:按当前板上动作编号停止对应的后台无限循环。@param action_id 板上动作编号。@returns 无。"""
@@ -480,10 +512,12 @@ class Runtime:
             while request_id not in self.key_loop_stops:
                 round_number += 1
                 internal_id = f"{request_id[:32]}-loop-{round_number}"
+                self.key_started[request_id].clear()
                 result = await self._rpc("keys.run", {"steps": steps, "repeat": chunk_repeat},
                                          request_id=internal_id, mutation=True)
                 last_result = result
                 self.jobs.update(request_id, action_id=result["action_id"], result={**result, "round": round_number})
+                self.key_started[request_id].set()
                 while result.get("state") == "running":
                     await asyncio.sleep(0.05)
                     result = await self._rpc("action.get", {"action_id": result["action_id"]})
@@ -664,6 +698,11 @@ class Runtime:
             if "t_us" in item and self.last_state_at:
                 age = max(age, (device_time - item["t_us"]) / 1000)
             latest[channel] = {**item, "age_ms": round(age), "stale": not self.connected or age > 3000}
+        jobs = self.jobs.recent(30)
+        # AI:长时间按住或循环时，保留当前按键任务，不能让后续串口等操作挤掉停止入口。
+        for request_id in self.key_started:
+            if not any(job["request_id"] == request_id for job in jobs):
+                jobs.append(self.jobs.get(request_id))
         return {"version": __version__, "instance_id": self.instance_id, "test_mode": self.test_mode, "stopping": self.stopping or self.closing,
                 "connected": self.connected, "connection": self.connection, "device": self.info,
                 "device_time_us": device_time, "measurement_lag_ms": lag,
@@ -671,7 +710,7 @@ class Runtime:
                 "control": {"owner": {k: v for k, v in owner.items() if k != "deadline"} if owner else None,
                             "owner_active": bool(owner and owner["deadline"] > now), "revision": self.control_revision, "device_claimed": self.device_claimed},
                 "clients": clients, "latest": latest, "last_error": self.last_error, "firmware_update": dict(self.firmware.status),
-                "recording": self.recorder.status(), "jobs": self.jobs.recent(30), "last_data_at": self.last_data_at}
+                "recording": self.recorder.status(), "jobs": jobs, "last_data_at": self.last_data_at}
 
     def data(self, token: str, kind: str, after: int, limit: int):
         """AI:读取共享历史。@param token 会话；kind 数据类型；after 游标；limit 条数。@return 带后台身份的记录。"""

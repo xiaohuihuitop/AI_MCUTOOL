@@ -22,9 +22,9 @@ let sessionId = ''
 export function setSession(id: string) { sessionId = id }
 /** AI:取得当前页面会话。@returns 会话令牌，仅用于本机调用。 */
 export function getSession() { return sessionId }
-/** AI:访问同源后台，失败保留明确说明。@param path 接口路径。@param method HTTP方法。@param body 参数。@returns JSON结果。 */
-export async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(path, {method, headers: {'Authorization': `Bearer ${token}`, 'X-Session-ID': sessionId, 'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)})
+/** AI:访问同源后台，失败保留明确说明。@param path 接口路径。@param method HTTP方法。@param body 参数。@param keepalive 页面离开时是否继续发送。@returns JSON结果。 */
+export async function api<T = any>(path: string, method = 'GET', body?: unknown, keepalive = false): Promise<T> {
+  const response = await fetch(path, {method, keepalive, headers: {'Authorization': `Bearer ${token}`, 'X-Session-ID': sessionId, 'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)})
   const data = await response.json()
   if (!response.ok) {
     const message = data.error?.message ?? (Array.isArray(data.detail) ? data.detail.map((x: any) => x.msg).join('；') : '请求未完成，请检查输入和连接状态')

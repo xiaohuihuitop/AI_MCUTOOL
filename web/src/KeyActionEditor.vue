@@ -1,176 +1,195 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { ArrowDown, ArrowUp, KeyRound, Play, Plus, Square, Trash2 } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { KeyRound, ListOrdered, Pencil, Play, Plus, Square } from 'lucide-vue-next'
 import type { Job } from './api'
-
-type KeyStep = { mask: number; duration_ms: number }
+import { keys, prepareScript, readScripts, scriptLimit, writeScripts, type KeyScript } from './keyScripts'
+import KeyScriptDialog from './KeyScriptDialog.vue'
 
 const props = defineProps<{
   canWrite: boolean
   busy: boolean
-  job?: Job
-  boardMask: number
-  command: (method: string, params: Record<string, unknown>) => Promise<void>
-  cancel: () => Promise<void>
+  visible: boolean
+  jobs: Job[]
+  boardMask?: number
+  deviceTimeUs?: number | null
+  command: (method: string, params: Record<string, unknown>, requestId?: string) => Promise<Job | undefined>
 }>()
 
-const templateId = ref('single')
-const selectedMask = ref(1)
-const holdMask = ref(3)
-const clickMask = ref(4)
-const pressMs = ref(100)
-const gapMs = ref(100)
-const holdMs = ref(1000)
-const repeat = ref(1)
-const infinite = ref(false)
-const steps = ref<KeyStep[]>([])
-const keyNames = [1, 2, 3, 4, 5]
+const scripts = ref<KeyScript[]>([])
+const loadError = ref(false), saveError = ref('')
+const editing = ref<number>()
+const held = ref<{key:number; source:string}>()
+const local = ref<{id:string; script?:KeyScript}>()
+const starting = ref(false), stopping = ref('')
+const job = computed(() => props.jobs.find(j => ['keys.run','keys.loop'].includes(j.method) && ['accepted','running'].includes(j.state)))
+const target = computed(() => local.value?.id ?? job.value?.request_id)
+const running = computed(() => local.value?.script)
+const available = computed(() => props.canWrite && !props.busy && !target.value && !stopping.value)
+const canStop = computed(() => props.canWrite && !!target.value && !stopping.value)
 
-const totalMs = computed(() => steps.value.reduce((total, step) => total + Number(step.duration_ms || 0), 0))
-const validSteps = computed(() => steps.value.length > 0
-  && steps.value.length <= 128
-  && steps.value.every(step => Number.isInteger(step.mask) && step.mask >= 0 && step.mask <= 31
-    && Number.isInteger(step.duration_ms) && step.duration_ms >= 10 && step.duration_ms <= 60000)
-  && totalMs.value <= 600000)
-const canRun = computed(() => props.canWrite && !props.busy && validSteps.value
-  && (infinite.value || (Number.isInteger(repeat.value) && repeat.value >= 1 && repeat.value <= 1000)))
+try { scripts.value = readScripts() } catch { loadError.value = true }
 
-function cloneSteps(value: KeyStep[]) {
-  return value.map(step => ({...step}))
-}
-
-function applyTemplate() {
-  const press = Math.max(10, Math.min(60000, Number(pressMs.value) || 100))
-  const release = Math.max(10, Math.min(60000, Number(gapMs.value) || 100))
-  const hold = Math.max(10, Math.min(60000, Number(holdMs.value) || 1000))
-  const down = selectedMask.value || 1
-  if (templateId.value === 'double') {
-    steps.value = cloneSteps([
-      {mask: down, duration_ms: press},
-      {mask: 0, duration_ms: release},
-      {mask: down, duration_ms: press},
-      {mask: 0, duration_ms: release},
-    ])
-  } else if (templateId.value === 'hold-double') {
-    const held = holdMask.value || 1
-    const click = clickMask.value || 4
-    steps.value = cloneSteps([
-      {mask: held, duration_ms: hold},
-      {mask: held | click, duration_ms: press},
-      {mask: held, duration_ms: release},
-      {mask: held | click, duration_ms: press},
-      {mask: held, duration_ms: release},
-      {mask: 0, duration_ms: release},
-    ])
-  } else if (templateId.value === 'long') {
-    steps.value = cloneSteps([{mask: down, duration_ms: hold}, {mask: 0, duration_ms: release}])
-  } else if (templateId.value === 'single') {
-    steps.value = cloneSteps([{mask: down, duration_ms: press}, {mask: 0, duration_ms: release}])
+watch(() => props.jobs, (jobs, previous) => {
+  const current = jobs.find(j => j.request_id === local.value?.id)
+  // AI:较早启动的循环结束后会直接离开最近记录，尚未推送的新任务则继续等待。
+  if (current ? !['accepted','running'].includes(current.state) : previous.some(j => j.request_id === local.value?.id)) {
+    local.value = undefined
+    held.value = undefined
   }
+  const stopJob = jobs.find(j => j.request_id === stopping.value)
+  if (stopJob && (!target.value || ['failed','unknown'].includes(stopJob.state))) stopping.value = ''
+})
+
+/** AI:手动按住与脚本共用五路触点，同一时刻只允许一个请求。@param script 已保存的脚本，手动时为空。@returns 后台受理完成。 */
+async function start(script?: KeyScript) {
+  const id = crypto.randomUUID()
+  local.value = {id, script}
+  starting.value = true
+  // AI:同一触点连续保持十段，每段一分钟，正常松开由独立的停止请求决定。
+  const steps = script ? prepareScript(script).steps : [{mask:1 << (held.value!.key - 1), duration_ms:60000}]
+  const accepted = script?.infinite ? await props.command('keys.loop', {steps}, id)
+    : await props.command('keys.run', {steps, repeat:script ? script.repeat : 10}, id)
+  starting.value = false
+  if (local.value?.id !== id) return
+  if (!accepted) { local.value = undefined; held.value = undefined; return }
+  // AI:本机回执前已松开时保留这次松开，绝不重新发送按下。
+  if (!script && !held.value) await stop()
 }
 
-function toggleMask(target: {mask: number}, key: number) {
-  target.mask ^= 1 << (key - 1)
+/** AI:只停止选定的按键任务，快速松开时由后台等待工具板编号。@returns 停止请求已提交。 */
+async function stop() {
+  if (!target.value || stopping.value || starting.value) return
+  const id = crypto.randomUUID()
+  stopping.value = id
+  if (!await props.command('keys.stop', {request_id:target.value}, id)) stopping.value = ''
 }
 
-function addStep() {
-  if (steps.value.length < 128) steps.value.push({mask: 0, duration_ms: 100})
+/** AI:记录按下来源，避免第二根手指松开第一个键。@param key 按键序号。@param source 对应的指针或键盘按键。@returns 无。 */
+function press(key: number, source: string) {
+  if (!available.value) return
+  held.value = {key, source}
+  void start()
 }
 
-function removeStep(index: number) {
-  if (steps.value.length > 1) steps.value.splice(index, 1)
+/** AI:捕获指针，使移出按钮后的松开也能送达。@param event 按下事件。@param key 按键序号。@returns 无。 */
+function pointerDown(event: PointerEvent, key: number) {
+  if (event.button !== 0 || !available.value) return
+  const button = event.currentTarget as HTMLElement
+  button.setPointerCapture(event.pointerId)
+  press(key, String(event.pointerId))
 }
 
-function moveStep(index: number, direction: -1 | 1) {
-  const target = index + direction
-  if (target < 0 || target >= steps.value.length) return
-  const current = steps.value[index]
-  steps.value[index] = steps.value[target]
-  steps.value[target] = current
+/** AI:松开当前手动按键，不影响脚本。@param source 来源标识，窗口失焦时无指定来源。@returns 无。 */
+function release(source?: string) {
+  if (!held.value || (source && held.value.source !== source)) return
+  held.value = undefined
+  void stop()
 }
 
-async function submit() {
-  if (!canRun.value) return
-  if (infinite.value) await props.command('keys.loop', {steps: cloneSteps(steps.value)})
-  else await props.command('keys.run', {steps: cloneSteps(steps.value), repeat: repeat.value})
-}
+/** AI:窗口失焦或页面离开视为松开。@returns 无。 */
+function releaseHeld() { release() }
+/** AI:隐藏工作台时结束手动按住。@returns 无。 */
+function visibilityChanged() { if (document.hidden) release() }
+/** AI:即使焦点移出按钮，也能捕获键盘松开。@param event 抬键事件。@returns 无。 */
+function keyUp(event: KeyboardEvent) { release(event.code) }
 
-watch(templateId, applyTemplate, {immediate: true})
+watch(() => props.visible, visible => { if (!visible) release() })
+onMounted(() => {
+  window.addEventListener('keyup', keyUp)
+  window.addEventListener('blur', releaseHeld)
+  window.addEventListener('pagehide', releaseHeld)
+  document.addEventListener('visibilitychange', visibilityChanged)
+})
+onBeforeUnmount(() => {
+  release()
+  window.removeEventListener('keyup', keyUp)
+  window.removeEventListener('blur', releaseHeld)
+  window.removeEventListener('pagehide', releaseHeld)
+  document.removeEventListener('visibilitychange', visibilityChanged)
+})
+
+/** AI:保存编辑结果或确认删除，写入失败时保留草稿。@param script 新脚本，删除时为空。@returns 无。 */
+function save(script?: KeyScript) {
+  const index = editing.value
+  if (index === undefined || index >= scriptLimit || (running.value && scripts.value[index] === running.value)) return
+  const next = scripts.value.slice()
+  if (script) next[index] = script
+  else next.splice(index, 1)
+  try {
+    writeScripts(next)
+    scripts.value = next
+    editing.value = undefined
+  } catch { saveError.value = '无法保存脚本，请检查本机存储空间和权限。' }
+}
 </script>
 
 <template>
   <section class="panel key-action-panel">
     <div class="panel-title">
-      <h2><KeyRound :size="18"/>按键模拟</h2>
-      <span class="badge" :class="{teal:job}">{{ job ? (job.method === 'keys.loop' ? '持续执行' : '执行中') : '空闲' }}</span>
+      <h2><KeyRound :size="17"/>手动按键</h2>
+      <span class="badge" :class="{teal:held}">{{ held ? 'K' + held.key + ' 按下' : running ? '脚本运行中' : stopping ? '松开中' : '按住接通' }}</span>
     </div>
+    <div class="key-bank">
+      <button v-for="key in keys" :key="key" type="button" class="key-cap"
+        :class="{selected:held?.key===key, pressed:boardMask !== undefined && (boardMask & (1 << (key-1))) !== 0}"
+        :aria-pressed="held?.key===key" :disabled="!available && held?.key!==key"
+        @pointerdown="pointerDown($event,key)" @pointerup="release(String($event.pointerId))"
+        @pointercancel="release(String($event.pointerId))" @lostpointercapture="release(String($event.pointerId))"
+        @contextmenu.prevent @keydown.space.enter.prevent="!$event.repeat && press(key,$event.code)">
+        <span class="pin-light"></span>K{{key}}
+      </button>
+    </div>
+    <p class="hint">松开即断开，最长按住 10 分钟。断联时可能保持到超时。</p>
+    <button v-if="target && !held && !running && !stopping && !starting" class="button stop" :disabled="!canStop" @click="stop">
+      <Square :size="13"/>停止按键
+    </button>
 
-    <label>按键动作模板
-      <select v-model="templateId" aria-label="按键动作模板">
-        <option value="single">单击</option>
-        <option value="double">双击</option>
-        <option value="long">长按</option>
-        <option value="hold-double">按住组合期间双击</option>
-        <option value="custom">自定义步骤</option>
-      </select>
-    </label>
-
-    <div class="key-action-options">
-      <div class="key-action-field">
-        <span>模板按键</span>
-        <div class="key-action-keys">
-          <button v-for="key in keyNames" :key="'template-' + key" type="button" class="key-action-key key-cap" :class="{selected:(selectedMask & (1 << (key - 1))) !== 0,pressed:(boardMask & (1 << (key - 1))) !== 0}" :aria-pressed="(selectedMask & (1 << (key - 1))) !== 0" @click="selectedMask ^= 1 << (key - 1); applyTemplate()">K{{key}}</button>
-        </div>
-      </div>
-      <label>按下 / ms<input v-model.number="pressMs" type="number" min="10" max="60000" aria-label="按下 / ms" @change="applyTemplate"/></label>
-      <label>释放 / ms<input v-model.number="gapMs" type="number" min="10" max="60000" aria-label="释放 / ms" @change="applyTemplate"/></label>
-      <label v-if="templateId === 'long' || templateId === 'hold-double'">保持 / ms<input v-model.number="holdMs" type="number" min="10" max="60000" aria-label="保持 / ms" @change="applyTemplate"/></label>
+    <div class="panel-title scripts-title">
+      <h2><ListOrdered :size="17"/>按键脚本</h2>
+      <span class="count">{{scripts.length}} / {{scriptLimit}}</span>
     </div>
-
-    <div v-if="templateId === 'hold-double'" class="key-action-options">
-      <div class="key-action-field">
-        <span>保持按键</span>
-        <div class="key-action-keys">
-          <button v-for="key in keyNames" :key="'hold-' + key" type="button" class="key-action-key key-cap" :class="{selected:(holdMask & (1 << (key - 1))) !== 0,pressed:(boardMask & (1 << (key - 1))) !== 0}" :aria-pressed="(holdMask & (1 << (key - 1))) !== 0" @click="holdMask ^= 1 << (key - 1); applyTemplate()">K{{key}}</button>
-        </div>
-      </div>
-      <div class="key-action-field">
-        <span>插入双击按键</span>
-        <div class="key-action-keys">
-          <button v-for="key in keyNames" :key="'click-' + key" type="button" class="key-action-key key-cap" :class="{selected:(clickMask & (1 << (key - 1))) !== 0,pressed:(boardMask & (1 << (key - 1))) !== 0}" :aria-pressed="(clickMask & (1 << (key - 1))) !== 0" @click="clickMask ^= 1 << (key - 1); applyTemplate()">K{{key}}</button>
-        </div>
-      </div>
+    <p v-if="loadError" class="inline-error">无法读取本机按键脚本，请检查保存的数据。</p>
+    <div v-for="(script,index) in scripts" :key="index" class="script">
+      <button v-if="running===script" class="run stop" :disabled="!canStop || starting" @click="stop">
+        <Square :size="14"/><span>{{stopping ? '正在停止…' : '停止 ' + script.name}}</span>
+      </button>
+      <button v-else class="run" :disabled="!available" :title="script.name" @click="start(script)">
+        <Play :size="15"/><span>{{script.name}}</span><small>{{script.infinite ? '循环' : script.repeat + ' 次'}}</small>
+      </button>
+      <button class="icon-button" :aria-label="(running===script ? '查看过程 ' : '编辑 ') + script.name"
+        :title="running===script ? '查看过程' : '查看与编辑'" @click="saveError=''; editing=index">
+        <ListOrdered v-if="running===script" :size="17"/><Pencil v-else :size="15"/>
+      </button>
     </div>
-
-    <div class="key-action-summary">
-      <span>步骤 {{steps.length}} / 128</span>
-      <span>本轮 {{totalMs}} ms / 600000 ms</span>
-      <button type="button" class="text-button" :disabled="templateId !== 'custom'" @click="addStep"><Plus :size="14"/>添加步骤</button>
-    </div>
-    <div class="key-action-steps" aria-label="按键动作步骤">
-      <div v-for="(step,index) in steps" :key="index" class="key-action-step">
-        <span class="key-action-index">{{index + 1}}</span>
-        <div class="key-action-keys">
-          <button v-for="key in keyNames" :key="key" type="button" class="key-action-key key-cap" :class="{selected:(step.mask & (1 << (key - 1))) !== 0,pressed:(boardMask & (1 << (key - 1))) !== 0}" :aria-label="'第 ' + (index + 1) + ' 步 K' + key" :aria-pressed="(step.mask & (1 << (key - 1))) !== 0" @click="toggleMask(step,key)">K{{key}}</button>
-        </div>
-        <label class="key-action-duration">持续 / ms<input v-model.number="step.duration_ms" type="number" min="10" max="60000" :aria-label="'第 ' + (index + 1) + ' 步持续时间'"/></label>
-        <div class="key-action-reorder">
-          <button type="button" class="icon-button bordered" :disabled="index===0" :aria-label="'第 ' + (index + 1) + ' 步上移'" @click="moveStep(index,-1)"><ArrowUp :size="14"/></button>
-          <button type="button" class="icon-button bordered" :disabled="index===steps.length-1" :aria-label="'第 ' + (index + 1) + ' 步下移'" @click="moveStep(index,1)"><ArrowDown :size="14"/></button>
-          <button type="button" class="icon-button bordered" :disabled="steps.length===1" :aria-label="'删除第 ' + (index + 1) + ' 步'" @click="removeStep(index)"><Trash2 :size="14"/></button>
-        </div>
-      </div>
-    </div>
-    <p v-if="!validSteps" class="inline-error">每步必须是 10～60000 ms，总时长不能超过 600000 ms。</p>
-
-    <div class="key-action-run">
-      <label class="key-action-repeat"><span>执行次数</span><input v-model.number="repeat" type="number" min="1" max="1000" aria-label="执行次数" :disabled="infinite"/></label>
-      <label class="key-action-infinite"><input v-model="infinite" type="checkbox" aria-label="持续循环"/>持续循环，直到取消</label>
-    </div>
-    <div class="button-row">
-      <button class="button primary grow" :disabled="!canRun" @click="submit"><Play :size="15"/>{{infinite ? '开始循环' : '执行按键'}}</button>
-      <button class="button" :disabled="!job" @click="cancel"><Square :size="14"/>取消</button>
-    </div>
-    <p class="hint">动作在工具板上按步骤计时。持续循环会按固件的 600000 ms 单轮限制自动接续，取消当前板上动作时同时结束循环。</p>
+    <button v-if="!loadError && scripts.length < scriptLimit" class="button add" @click="saveError=''; editing=scripts.length">
+      <Plus :size="15"/>新建脚本
+    </button>
+    <KeyScriptDialog v-if="editing!==undefined" :script="scripts[editing]" :save-error="saveError"
+      :running="!!running && running===scripts[editing]" :job="job" :device-time-us="deviceTimeUs"
+      :can-stop="canStop && !starting" @close="editing=undefined" @save="save" @stop="stop"/>
   </section>
 </template>
+
+<style scoped>
+.key-action-panel{display:flex;flex-direction:column;gap:10px}
+.panel-title{margin:0;gap:6px}
+.panel-title h2{font-size:14px;gap:7px}
+.key-bank{gap:6px}
+.key-cap{min-width:0;padding:0;touch-action:none;user-select:none;font-weight:600;color:#405573;transition:none}
+.key-cap:enabled:not(.selected):hover{border-color:#80a8ec;color:#1d55b9}
+.key-cap.selected{color:white;background:var(--blue);border:1px solid #1c54c8;box-shadow:inset 0 3px 4px #163e9a66}
+.key-cap.pressed{opacity:1}
+.key-cap.pressed .pin-light{background:#16a57b}
+.hint{font-size:11px;line-height:1.6}
+.scripts-title{padding-top:15px;border-top:1px solid var(--line);margin-top:3px}
+.count,small{font-size:11px;color:var(--muted);font-weight:400;white-space:nowrap}
+.script{display:flex;border:1px solid var(--line);border-radius:6px;align-items:center;overflow:hidden}
+.run{flex:1;min-width:0;color:var(--ink);background:white;border:none;text-align:left;display:flex;gap:7px;padding:0 8px 0 10px;align-items:center;min-height:37px;font-size:13px}
+.run span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;flex:1}
+.run svg{color:var(--blue);flex-shrink:0}
+.script .icon-button{border-left:1px solid var(--line);border-radius:0;height:37px}
+.run:hover:enabled,.icon-button:hover,.add:hover{background:#eff5ff;color:var(--blue)}
+.stop,.stop svg{background:#fff3f1;color:#b23c31}
+.stop:hover:enabled{color:#9c3227;background:#ffe7e4}
+.add{border:1px dashed #b7cae8;color:var(--blue);min-height:36px;background:#f9fbff}
+</style>

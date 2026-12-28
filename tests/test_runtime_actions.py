@@ -1,4 +1,5 @@
 """AI:任务去重、互锁、交接和记录的公共HTTP场景。"""
+import asyncio
 import json
 import time
 from fastapi.testclient import TestClient
@@ -156,6 +157,37 @@ def test_cancel_finishes_cancellation_but_marks_original_keys_cancelled(connecte
     assert http.post("/api/read", headers=a, json={"method": "device.status", "params": {}}).json()["keys_mask"] == 0
 
 
+def test_release_before_board_reply_targets_only_the_pressed_key(connected, monkeypatch):
+    """AI:板上编号晚于松开事件返回时，仍只取消原按键一次。@param connected 测试对端。@param monkeypatch 延迟回执。@return 无。"""
+    http, owner, observer, device, _ = connected
+    send = device.request
+
+    async def delayed(request):
+        """AI:在按键接通后延迟返回编号。@param request 设备请求。@return 原始应答。"""
+        response = await send(request)
+        if request["method"] == "keys.run":
+            await asyncio.sleep(.2)
+        return response
+
+    monkeypatch.setattr(device, "request", delayed)
+    hold = {"steps": [{"mask": 8, "duration_ms": 60000}], "repeat": 10}
+    target = {"request_id": "press"}
+    assert submit(http, owner, "press", "keys.run", hold).is_success
+    assert submit(http, observer, "denied", "keys.stop", target).json()["error"]["code"] == "NOT_OWNER"
+    assert submit(http, owner, "up", "keys.stop", target).is_success
+    assert http.get("/api/jobs/press", headers=owner).json()["action_id"] is None
+    assert submit(http, owner, "overlap", "keys.loop", {"steps": hold["steps"]}).json()["error"]["code"] == "BUSY"
+    assert wait_job(http, owner, "up")["state"] == "succeeded"
+    assert wait_job(http, owner, "press")["state"] == "cancelled"
+    assert device.state["keys_mask"] == 0
+    assert submit(http, owner, "next", "keys.run", hold).is_success
+    assert submit(http, owner, "late", "keys.stop", target).json()["error"]["code"] == "NOT_FOUND"
+    assert submit(http, owner, "up", "keys.stop", target).is_success
+    assert [r["params"] for r in device.requests if r["method"] == "action.cancel"] == [{"action_id": 1}]
+    assert submit(http, owner, "next-up", "keys.stop", {"request_id": "next"}).is_success
+    assert wait_job(http, owner, "next")["state"] == "cancelled"
+
+
 def test_infinite_key_loop_repeats_valid_chunks_until_cancelled(connected, monkeypatch):
     """AI:持续按键由后台按固件上限分块接续，取消当前板上动作同时结束循环。@param connected 夹具。@return 无。"""
     monkeypatch.setattr("mcutool.runtime.KEY_LOOP_CHUNK_MS", 300)
@@ -178,6 +210,44 @@ def test_infinite_key_loop_repeats_valid_chunks_until_cancelled(connected, monke
     result = wait_job(http, a, "loop")
     assert result["state"] == "cancelled"
     assert http.post("/api/read", headers=a, json={"method": "device.status", "params": {}}).json()["keys_mask"] == 0
+
+
+def test_running_script_can_still_be_stopped_after_many_other_operations(connected):
+    """AI:持续脚本不会被后续串口操作挤出工作台的在途动作列表。@param connected 共享测试设备。@return 无。"""
+    http, owner, _, _, _ = connected
+    assert submit(http, owner, "script", "keys.loop", {"steps": [{"mask": 3, "duration_ms": 1000}]}).is_success
+    for i in range(31):
+        request_id = f"uart-{i}"
+        assert submit(http, owner, request_id, "uart.configure", {"baudrate": 115200}).is_success
+        assert wait_job(http, owner, request_id)["state"] == "succeeded"
+    jobs = http.get("/api/status", headers=owner).json()["jobs"]
+    assert any(job["request_id"] == "script" and job["state"] == "running" for job in jobs)
+    assert submit(http, owner, "stop", "keys.stop", {"request_id":"script"}).is_success
+    assert wait_job(http, owner, "script")["state"] == "cancelled"
+
+
+def test_stop_key_loop_during_chunk_handoff(connected, monkeypatch):
+    """AI:换轮期间停止脚本，只取消正在接通的新一轮。@param connected 测试对端。@param monkeypatch 缩短分段并延迟第二轮回执。@return 无。"""
+    monkeypatch.setattr("mcutool.runtime.KEY_LOOP_CHUNK_MS", 100)
+    http, owner, _, device, _ = connected
+    send = device.request
+
+    async def delay_second_chunk(request):
+        """AI:推迟第二轮的工具板回执。@param request 工具板请求。@return 工具板响应。"""
+        result = await send(request)
+        if request["id"] == "script-loop-2":
+            await asyncio.sleep(.05)
+        return result
+
+    monkeypatch.setattr(device, "request", delay_second_chunk)
+    assert submit(http, owner, "script", "keys.loop", {"steps":[{"mask":3,"duration_ms":100}]}).is_success
+    deadline = time.monotonic() + 2
+    while len(device.actions) < 2 and time.monotonic() < deadline:
+        time.sleep(.005)
+    assert submit(http, owner, "stop", "keys.stop", {"request_id":"script"}).is_success
+    assert wait_job(http, owner, "stop")["action_id"] == 2
+    assert wait_job(http, owner, "script")["state"] == "cancelled"
+    assert device.state["keys_mask"] == 0 and len(device.actions) == 2
 
 
 def test_unknown_result_is_not_replayed_on_manual_reconnection(connected):

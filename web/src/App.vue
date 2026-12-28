@@ -46,7 +46,6 @@ function clearActivity() {
   hiddenJobIds.value = ids
 }
 const board = computed(() => state.value?.device_state ?? {})
-const keyJob = computed(() => activeJobs.value.find(j => j.method === 'keys.run' || j.method === 'keys.loop'))
 const powerBusy = computed(() => Boolean(board.value.charge_cycle_id || board.value.output_sequence_id) || activeJobs.value.some(j => ['power.select','charge.set','charge.run','outputs.run','timing.set'].includes(j.method)))
 const uartBusy = computed(() => activeJobs.value.some(j => j.method.startsWith('uart.')))
 const recording = computed(() => state.value?.recording.state === 'recording')
@@ -56,7 +55,7 @@ const labels: Record<string,string> = {battery_v:'电池接口电压',battery_i:
 const powerNames: Record<string,string> = {off:'关闭',battery:'真实电池',external:'外部电源'}
 const qualityNames: Record<string,string> = {uncalibrated:'未校准',calibrated:'已应用校准',invalid_calibration:'校准无效',outside_calibrated_range:'超出校准范围',out_of_range:'超量程',sensor_error:'读取失败'}
 const jobNames: Record<string,string> = {accepted:'已受理',running:'执行中',succeeded:'已完成',cancelled:'已取消',failed:'失败',unknown:'结果未知'}
-const methodNames: Record<string,string> = {'power.select':'供电选择','charge.set':'充电通路','keys.run':'按键操作','keys.loop':'持续按键动作','action.cancel':'取消按键','uart.tx':'串口发送开关','uart.configure':'串口设置','uart.write':'串口发送','calibration.set':'保存校准','network.configure':'保存配网','network.connect':'连接Wi-Fi','timing.set':'切换间隔'}
+const methodNames: Record<string,string> = {'power.select':'供电选择','charge.set':'充电通路','keys.run':'按键操作','keys.loop':'持续按键动作','keys.stop':'停止按键','action.cancel':'取消按键','uart.tx':'串口发送开关','uart.configure':'串口设置','uart.write':'串口发送','calibration.set':'保存校准','network.configure':'保存配网','network.connect':'连接Wi-Fi','timing.set':'切换间隔'}
 const serialDisplay = computed(() => {
   if (serialMode.value === 'hex') return uartRows.value.map(row => row.data_hex.match(/.{1,2}/g)?.join(' ').toUpperCase() ?? '').join('\n')
   // AI:连续块一起解码，避免UTF-8字符跨块时显示成两个替换字符。
@@ -152,25 +151,16 @@ async function claim(takeover = false) { await run('claim', async () => {
   state.value = await api('/api/control/claim','POST',takeover ? {takeover:true,expected_revision:state.value!.control.revision,expected_device_revision:board.value.revision} : {})
   takeoverOpen.value = false; notice.value = '已取得操作权。'
 }) }
-/** AI:提交一次有编号的操作。@param method 公共方法。@param params 参数。@returns 完成提交，不代表动作完成。 */
-async function command(method: string, params: Record<string,unknown>) { await run(method, async () => {
-  const requestId = crypto.randomUUID(); lastRequest.value = requestId
-  const job: Job = await api('/api/commands','POST',{request_id:requestId,method,params})
-  notice.value = `${methodNames[method] ?? method}：${jobNames[job.state] ?? job.state}`
-}) }
-/** AI:等待持续按键拿到当前板上动作编号后取消，不重发原动作。@returns 取消任务提交完成。 */
-async function cancelKeyAction() {
-  const requestId = keyJob.value?.request_id
-  if (!requestId) return
-  await run('cancel-key', async () => {
-    let actionId = keyJob.value?.action_id ?? null
-    for (let i = 0; !actionId && i < 30; i++) {
-      await new Promise(resolve => setTimeout(resolve, 100))
-      actionId = (await api('/api/jobs/' + requestId)).action_id ?? null
-    }
-    if (!actionId) throw new Error('板上动作编号尚未返回，请稍后再试')
-    await command('action.cancel', {action_id: actionId})
+/** AI:提交一次有编号的操作。@param method 公共方法。@param params 参数。@param requestId 原始请求编号。@returns 受理记录，提交失败时为空。 */
+async function command(method: string, params: Record<string,unknown>, requestId: string = crypto.randomUUID()) {
+  let accepted: Job | undefined
+  await run(method, async () => {
+    lastRequest.value = requestId
+    const job = await api<Job>('/api/commands','POST',{request_id:requestId,method,params},method === 'keys.stop')
+    accepted = job
+    notice.value = `${methodNames[method] ?? method}：${jobNames[job.state] ?? job.state}`
   })
+  return accepted
 }
 /** AI:格式化测量，缺失不补零。@param channel 通道。@returns 显示字符串。 */
 function valueText(channel: string) {
@@ -261,7 +251,9 @@ onBeforeUnmount(()=>{if(heartbeat)clearInterval(heartbeat);socket?.close()})
             <div class="rating-line"><span>主通路目标 <b>2.8–12V / 3A</b></span><span>充电目标 <b>5V / 2A</b></span></div>
           </section>
 
-          <KeyActionEditor :can-write="!!canWrite" :busy="!!keyJob || !!pending" :job="keyJob" :board-mask="Number(board.keys_mask ?? 0)" :command="command" :cancel="cancelKeyAction"/>
+          <KeyActionEditor :can-write="!!canWrite" :busy="!!pending" :jobs="state?.jobs ?? []"
+            :visible="tab==='供电与测量'" :board-mask="connected && !state?.device_state_stale ? board.keys_mask : undefined"
+            :device-time-us="state?.device_time_us" :command="command"/>
         </aside>
 
         <div class="measurement-column">

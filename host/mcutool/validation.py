@@ -6,7 +6,7 @@ from .errors import ToolError
 READ_METHODS = {"device.info", "device.status", "network.status", "calibration.get", "action.get"}
 RESOURCES = {"power.select": "power", "charge.set": "power", "charge.run": "power", "charge.cancel": "cancel", "timing.set": "power",
              "outputs.run": "power", "outputs.cancel": "cancel",
-             "keys.run": "keys", "keys.loop": "keys", "action.cancel": "cancel", "uart.configure": "uart", "uart.tx": "uart",
+             "keys.run": "keys", "keys.loop": "keys", "keys.stop": "cancel", "action.cancel": "cancel", "uart.configure": "uart", "uart.tx": "uart",
              "uart.write": "uart", "calibration.set": "measurement", "network.configure": "network", "network.connect": "network"}
 BAUDRATES = (9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600)
 CHANNELS = ("battery_v", "battery_i", "ain1", "ain2", "ain3", "ain4")
@@ -38,6 +38,10 @@ def validate(method: str, params: dict) -> None:
             valid = all(isinstance(s, dict) and set(s) == {"mask", "duration_ms"} and integer(s["mask"], 0, 31) and integer(s["duration_ms"], 10, 60000) for s in steps)
         if valid:
             valid = sum(s["duration_ms"] for s in steps) * repeat <= 600000
+    elif method == "keys.stop":
+        fields = {"request_id"}
+        target = params.get("request_id")
+        valid = isinstance(target, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", target) is not None
     elif method == "charge.run":
         fields = {"on_ms", "off_ms", "count"}
         on_ms, off_ms, count = (params.get(key) for key in ("on_ms", "off_ms", "count"))

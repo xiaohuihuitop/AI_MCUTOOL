@@ -290,6 +290,7 @@ def create_app(data_dir: Path, *, token: str | None = None, transport_factory=No
             cursors = {kind: max(0, history.sequence - (100 if kind == "events" else 300)) for kind, history in runtime.histories.items()}
             preview_cursor = runtime.preview.sequence
             while True:
+                key_finished = runtime.key_finished
                 frame = {"status": runtime.snapshot(), "data": {}}
                 for kind in cursors:
                     block = runtime.data(client, kind, cursors[kind], 500 if kind == "measurements" else 200)
@@ -309,14 +310,19 @@ def create_app(data_dir: Path, *, token: str | None = None, transport_factory=No
                 await asyncio.wait_for(ws.send_json(frame), timeout=3)
                 if pending:
                     continue
+                # AI:按键结束时立即推送可操作状态，保留原有的心跳和常规刷新频率。
+                incoming = asyncio.create_task(ws.receive_json())
+                released = asyncio.create_task(key_finished.wait())
                 try:
-                    message = await asyncio.wait_for(ws.receive_json(), timeout=0.25)
-                    if message == {"type": "heartbeat"}:
-                        runtime.heartbeat(client)
-                    else:
+                    await asyncio.wait((incoming, released), timeout=0.25, return_when=asyncio.FIRST_COMPLETED)
+                finally:
+                    incoming.cancel()
+                    released.cancel()
+                    await asyncio.gather(incoming, released, return_exceptions=True)
+                if not incoming.cancelled():
+                    if incoming.result() != {"type": "heartbeat"}:
                         raise ToolError("INVALID_PARAMS", "WebSocket仅接受活性消息")
-                except asyncio.TimeoutError:
-                    pass
+                    runtime.heartbeat(client)
         except (WebSocketDisconnect, ToolError, ValueError, asyncio.TimeoutError):
             with suppress_websocket():
                 await ws.close(code=1008)

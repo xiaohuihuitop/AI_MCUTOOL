@@ -10,7 +10,7 @@ test('网页、共享MCP和记录器完整闭环', async ({ page, browser }, tes
   page.on('pageerror', error=>errors.push(error.message))
   await page.goto('/')
   await expect(page.getByText('测试环境 · 当前数据来自显式测试设备，不代表实物测量。')).toBeVisible()
-  await expect(page.getByRole('button',{name:'执行按键',exact:true})).toBeDisabled()
+  await expect(page.getByRole('button',{name:'K1',exact:true})).toBeDisabled()
   await expect(page.locator('.reading-number').first()).toContainText('—')
   const connectionResult = execFileSync(resolve(root,'.venv/Scripts/python.exe'),[resolve(root,'tests/mcp_e2e.py'),resolve(process.env.MCUTOOL_E2E_DIR!,'runtime'),'--connection-check'],{cwd:root,encoding:'utf8',timeout:20000})
   expect(JSON.parse(connectionResult.trim()).attach_then_select).toBe(true)
@@ -24,6 +24,8 @@ test('网页、共享MCP和记录器完整闭环', async ({ page, browser }, tes
   await page.getByRole('button',{name:'真实电池',exact:true}).click()
   await expect(page.locator('.notice')).toContainText('供电选择：已完成')
   const charge = page.getByRole('switch',{name:'充电器通路'})
+  // AI:供电操作完成和板上状态回读可能分两帧到达，先等充电开关可用再按固定坐标测试。
+  await expect(charge).toBeEnabled()
   const chargeHint = page.getByText('切换或关闭主供电前，请先关闭充电。',{exact:true})
   const description = page.getByText('仅真实电池通路允许充电。通路关闭后，设备电容仍可能有余电。',{exact:true})
   for (const width of [1440, 320]) {
@@ -44,10 +46,9 @@ test('网页、共享MCP和记录器完整闭环', async ({ page, browser }, tes
     }
   }
   await page.setViewportSize({width:1440,height:1080})
-  await page.getByLabel('按下 / ms',{exact:true}).fill('3000')
-  await page.getByRole('button',{name:'执行按键',exact:true}).click()
-  await page.getByRole('button',{name:'取消',exact:true}).click()
-  await expect(page.locator('.notice')).toContainText('取消按键：已完成')
+  await page.getByRole('button',{name:'K1',exact:true}).click()
+  await expect(page.locator('.notice')).toContainText('停止按键：已完成')
+  await expect(page.getByRole('button',{name:'K1',exact:true})).toBeEnabled()
   await expect(page.locator('.key-cap.pressed')).toHaveCount(0)
   await expect(page.locator('.reading-number').first()).toContainText('3.900')
   await expect(page.locator('[data-mode="battery"] .measurement-details')).toHaveCount(0)
