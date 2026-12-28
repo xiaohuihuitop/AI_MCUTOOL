@@ -66,8 +66,10 @@ async function status() {
 
 /** AI:只针对当前测试桌面进程执行Windows窗口验证。@param action 操作；output 可选输出文件。@returns 验证输出。 */
 function windowAction(action,output) {
-  return execFileSync(pwsh,['-NoProfile','-ExecutionPolicy','Bypass','-File',resolve(root,'tests/desktop/window.ps1'),
+  const result=execFileSync(pwsh,['-NoProfile','-ExecutionPolicy','Bypass','-File',resolve(root,'tests/desktop/window.ps1'),
     '-TargetProcessId',String(app.pid),'-ExpectedExe',desktopExe,'-Action',action,...(output?['-OutputPath',output]:[])],{encoding:'utf8',windowsHide:true,timeout:20000}).trim()
+  if(action==='save') console.log(result)
+  return result
 }
 
 /** AI:启动独立桌面进程并连接其专用WebView2调试端口。@returns 已显示工作台的页面。 */
@@ -157,7 +159,8 @@ try {
   windowAction('save',waveformFile)
   await until('电池波形原生导出',async()=>existsSync(waveformFile))
   const waveformCsv=readFileSync(waveformFile,'utf8')
-  assert(waveformCsv.startsWith('设备,启动'))
+  // AI:桌面 CSV 保留供中文 Excel 识别的 UTF-8 标记，随后才是列名。
+  assert(waveformCsv.startsWith('\uFEFF设备,启动'))
   assert.equal(waveformCsv.trim().split('\n').length,pausedCount+1)
   assert(waveformCsv.includes('"battery_i"') && !waveformCsv.includes('"ain1"'))
   await batteryPanel.getByRole('button',{name:'开始显示'}).click()

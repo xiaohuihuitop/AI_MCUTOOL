@@ -61,9 +61,24 @@ if ($Action -eq 'save' -or $Action -eq 'inspect') {
         [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty,'1'),
         [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)))
     if (-not $filename -or -not $save) { throw '保存对话框控件不匹配，请检查实际UI自动化树' }
-    ([System.Windows.Automation.ValuePattern]$filename.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)).SetValue($OutputPath)
+    # AI:文件名编辑框会异步更新保存目标，确认路径稳定后再点保存，保留回读证据。
+    $value = [System.Windows.Automation.ValuePattern]$filename.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+    $initial = $value.Current.Value
+    $filename.SetFocus()
+    $value.SetValue($OutputPath)
+    Start-Sleep -Milliseconds 500
+    $actual = $value.Current.Value
+    if ($actual -cne $OutputPath) { throw "保存路径未生效，读回 $actual" }
+    Write-Output "保存文件 $initial -> $actual"
     ([System.Windows.Automation.InvokePattern]$save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)).Invoke()
-    'save-submitted'
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    while (-not (Test-Path -LiteralPath $OutputPath -PathType Leaf) -and [DateTime]::UtcNow -lt $deadline) {
+        Start-Sleep -Milliseconds 100
+    }
+    if (-not (Test-Path -LiteralPath $OutputPath -PathType Leaf)) {
+        $files = Get-ChildItem -LiteralPath (Split-Path -Parent $OutputPath) -File | Select-Object -ExpandProperty Name
+        throw "未在指定位置保存 $actual，测试目录内有 $files"
+    }
     exit 0
 }
 if ($windows.Count -ne 1) { throw '未唯一识别测试工作台窗口' }
