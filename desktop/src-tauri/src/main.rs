@@ -194,7 +194,7 @@ fn main() {
             }
         }))
         .manage(DesktopState { backend: Mutex::new(None), error: Mutex::new(config_error.clone()), exit_pending: AtomicBool::new(false), checking_update: AtomicBool::new(false), update_status: Mutex::new(updates::Status::Idle), exiting: AtomicBool::new(false), settings })
-        .invoke_handler(tauri::generate_handler![desktop_context, desktop_start_status, desktop_exit, desktop_stop, desktop_export, desktop_save_recording, desktop_save_waveform, desktop_save_key_scripts, updates::desktop_update_status, updates::desktop_prepare_update, updates::desktop_install_update])
+        .invoke_handler(tauri::generate_handler![desktop_context, desktop_start_status, desktop_exit, desktop_stop, desktop_export, desktop_save_recording, desktop_save_waveform, desktop_save_key_scripts, updates::desktop_update_status, updates::desktop_prepare_update, updates::desktop_download_full_update, updates::desktop_install_update])
         .setup(move |app| {
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("MCU TOOL · 设备工作台").inner_size(1280.0, 900.0).min_inner_size(920.0, 680.0)

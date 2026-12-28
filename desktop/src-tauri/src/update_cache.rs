@@ -7,6 +7,9 @@ pub struct Package {
     pub version: String,
     pub size: u64,
     pub signature: String,
+    // AI:增量包只能用于指定来源版本，完整安装器没有来源字段。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base: Option<String>,
 }
 
 // AI:只允许本应用的小型版本与签名描述，后方紧跟原始安装器。
@@ -57,8 +60,9 @@ mod tests {
     /// AI:缓存替换失败后旧包保持完整，截断或超限的内容不能交付安装。@return 无。
     fn cache_is_atomic_and_bounded() {
         let dir = tempfile::tempdir().unwrap();
-        let p = Package { version: "1.2.3".into(), size: 3, signature: "test".into() };
+        let p = Package { version: "1.2.3".into(), size: 3, signature: "test".into(), base: Some("1.2.2".into()) };
         p.save(dir.path(), b"abc").unwrap();
+        assert_eq!(Package::load(dir.path(), 3).unwrap().unwrap().0.base, p.base);
         assert!(p.save(dir.path(), b"a").is_err());
         assert_eq!(Package::load(dir.path(), 3).unwrap().unwrap().1, b"abc");
         assert!(Package::load(dir.path(), 2).is_err());
