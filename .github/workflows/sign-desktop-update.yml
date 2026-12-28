@@ -44,14 +44,27 @@ jobs:
           gh api "$repo/git/ref/heads/master" | jq -e --arg sha "$GITHUB_SHA" '.object.sha == $sha' >/dev/null
           jq -e --arg tag "$tag" --arg sha "$GITHUB_SHA" \
             '[.[][] | select(.tag_name == $tag and .target_commitish == $sha and .draft and (.prerelease == ($tag|contains("-rc."))))] | select(length == 1) | first' releases.json > draft.json
-          asset=$(jq -er --arg f "$file" '[.assets[] | select(.name == $f and .state == "uploaded")] | select(length == 1) | first.id' draft.json)
-          gh api "$repo/releases/assets/$asset" -H 'Accept: application/octet-stream' > "$file"
-          printf '%s  %s\n' "$(jq -r .sha256 descriptor.json)" "$file" | sha256sum -c -
+          # AI:增量包来源必须是上一正式版，文件名由版本构造。两份安装器均核对主线固定的摘要。
+          delta=""
+          if [[ "$version" != *-rc.* ]]; then
+            base=$(jq -er '.delta.from | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' descriptor.json)
+            test "v$base" = "$(gh api "$repo/releases/latest" --jq .tag_name)"
+            delta="MCUTOOL-$version-from-$base-windows-x64-delta.exe"
+            jq -e --arg f "$delta" '.delta.installer == $f and (.delta.sha256|test("^[0-9a-f]{64}$"))' descriptor.json >/dev/null
+          fi
+          for installer in "$file" "$delta"; do
+            if [[ -z "$installer" ]]; then continue; fi
+            asset=$(jq -er --arg f "$installer" '[.assets[] | select(.name == $f and .state == "uploaded")] | select(length == 1) | first.id' draft.json)
+            gh api "$repo/releases/assets/$asset" -H 'Accept: application/octet-stream' > "$installer"
+            checksum=$(jq -er --arg f "$installer" 'if .installer == $f then .sha256 else .delta.sha256 end' descriptor.json)
+            printf '%s  %s\n' "$checksum" "$installer" | sha256sum -c -
+          done
           read_at_commit desktop/package.json > signer/package.json
           read_at_commit desktop/package-lock.json > signer/package-lock.json
           npm ci --prefix signer --ignore-scripts --no-audit --no-fund
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "INSTALLER=$file" >> "$GITHUB_ENV"
+          echo "DELTA=$delta" >> "$GITHUB_ENV"
           echo "RELEASE_ID=$(jq -r .id draft.json)" >> "$GITHUB_ENV"
 
       - name: 签署经核验的版本
@@ -61,8 +74,11 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$TAURI_SIGNING_PRIVATE_KEY"
-          node signer/node_modules/@tauri-apps/cli/tauri.js signer sign --app-version "$VERSION" "$INSTALLER" >/dev/null
-          test -s "$INSTALLER.sig"
+          for installer in "$INSTALLER" "$DELTA"; do
+            if [[ -z "$installer" ]]; then continue; fi
+            node signer/node_modules/@tauri-apps/cli/tauri.js signer sign --app-version "$VERSION" "$installer" >/dev/null
+            test -s "$installer.sig"
+          done
 
       - name: 向同一草稿上传签名
         env:
@@ -70,6 +86,9 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" | jq -e --arg sha "$GITHUB_SHA" '.draft and .target_commitish == $sha' >/dev/null
-          url="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=$INSTALLER.sig"
-          curl --fail-with-body --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
-            -H 'Content-Type: application/octet-stream' --data-binary "@$INSTALLER.sig" "$url" | jq -e '.state == "uploaded"'
+          for installer in "$INSTALLER" "$DELTA"; do
+            if [[ -z "$installer" ]]; then continue; fi
+            url="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=$installer.sig"
+            curl --fail-with-body --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Content-Type: application/octet-stream' --data-binary "@$installer.sig" "$url" | jq -e '.state == "uploaded"'
+          done

@@ -30,6 +30,15 @@ $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInv
 $releaseDescriptor = Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'integrations/desktop-release.json') | ConvertFrom-Json
 if ($releaseDescriptor.version -cne $version -or $releaseDescriptor.sha256 -cne $hash) { throw '固定发布描述与本次安装器不一致，请核对版本与SHA256后再打包' }
 [IO.File]::WriteAllText(($installer + '.sha256'),($hash + '  ' + (Split-Path $installer -Leaf) + "`n"),$utf8)
+# AI:增量安装器与完整包必须来自同次构建并匹配发布清单。
+if ($version -notmatch '-rc\.') {
+    $delta = $releaseDescriptor.delta
+    if ($delta.installer -cne "MCUTOOL-$version-from-$($delta.from)-windows-x64-delta.exe") { throw '增量文件名或来源版本不符' }
+    $deltaPath = Join-Path $installerDir $delta.installer
+    if ((Get-FileHash -LiteralPath $deltaPath).Hash -ne $delta.sha256) { throw '增量安装器摘要不符' }
+    Copy-Item -LiteralPath $deltaPath -Destination $destination
+    [IO.File]::WriteAllText((Join-Path $destination ($delta.installer + '.sha256')),($delta.sha256 + '  ' + $delta.installer + "`n"),$utf8)
+}
 $files = @(Get-ChildItem -LiteralPath $destination -Recurse -File | ForEach-Object {
     @{path=$_.FullName.Substring($destination.Length+1).Replace('\','/'); bytes=$_.Length; sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
 })

@@ -3,11 +3,15 @@ on:
   workflow_dispatch:
     inputs:
       release_id:
-        description: 主线未公开的 1.1.5 草稿编号
+        description: 主线未公开的桌面草稿编号
         required: true
         type: string
       cache_sha256:
         description: 本机保留的 tool.package 文件 SHA256
+        required: true
+        type: string
+      delta_sha256:
+        description: 本机保留的 delta.package 文件 SHA256
         required: true
         type: string
 permissions:
@@ -17,10 +21,15 @@ jobs:
   offline:
     if: github.repository == 'xiaohuihuitop/AI_MCUTOOL' && github.ref == 'refs/heads/master'
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [tool, delta]
     timeout-minutes: 20
     env:
       # AI:英文 Windows 默认代码页无法读取包含中文注释的 UTF-8 锁文件。
       PYTHONUTF8: '1'
+      PACKAGE_KIND: ${{ matrix.package }}
     permissions:
       # AI:GitHub 只对可推送身份返回草稿。只在读取指定草稿的步骤中传入令牌。
       contents: write
@@ -35,10 +44,13 @@ jobs:
         run: |
           if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw '需要一次性 Windows 环境' }
           $repo='xiaohuihuitop/AI_MCUTOOL'
-          $old=Invoke-RestMethod "https://raw.githubusercontent.com/$repo/v1.1.4/integrations/desktop-release.json"
-          if ($old.tag -cne 'v1.1.4' -or $old.installer -cne 'MCUTOOL-1.1.4-windows-x64-setup.exe') { throw '旧版发布描述不符' }
+          $base=(Get-Content integrations/desktop-release.json -Raw | ConvertFrom-Json).delta.from
+          if ($base -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw '增量来源版本错误' }
+          "PREVIOUS=$base" >> $env:GITHUB_ENV
+          $old=Invoke-RestMethod "https://raw.githubusercontent.com/$repo/v$base/integrations/desktop-release.json"
+          if ($old.tag -cne "v$base" -or $old.installer -cne "MCUTOOL-$base-windows-x64-setup.exe") { throw '旧版发布描述不符' }
           $file=Join-Path $env:RUNNER_TEMP $old.installer
-          curl.exe -fsSL --retry 2 "https://github.com/$repo/releases/download/v1.1.4/$($old.installer)" -o $file
+          curl.exe -fsSL --retry 2 "https://github.com/$repo/releases/download/v$base/$($old.installer)" -o $file
           if ($LASTEXITCODE -or (Get-FileHash $file).Hash -ne $old.sha256) { throw '旧版安装器摘要不符' }
           $p=Start-Process -FilePath $file -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode) { throw '旧版安装失败' }
@@ -46,7 +58,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ inputs.release_id }}
-          CACHE_SHA256: ${{ inputs.cache_sha256 }}
+          CACHE_SHA256: ${{ matrix.package == 'delta' && inputs.delta_sha256 || inputs.cache_sha256 }}
         run: |
           if ($env:RELEASE_ID -cnotmatch '^[1-9][0-9]*$' -or $env:CACHE_SHA256 -notmatch '^[a-f0-9]{64}$') { throw '草稿编号或摘要格式错误' }
           $repo="repos/$env:GITHUB_REPOSITORY"
@@ -54,8 +66,8 @@ jobs:
           $previous=gh api "$repo/releases/latest" --jq .tag_name
           $draft=gh api "$repo/releases/$env:RELEASE_ID" | ConvertFrom-Json
           $desc=Get-Content integrations/desktop-release.json -Raw | ConvertFrom-Json
-          if ($previous -cne 'v1.1.4' -or $desc.tag -cne 'v1.1.5' -or $head -cne $env:GITHUB_SHA -or !$draft.draft -or $draft.prerelease -or $draft.target_commitish -cne $head -or $draft.tag_name -cne $desc.tag) { throw '发布来源不符' }
-          $asset=@($draft.assets | Where-Object { $_.name -ceq 'tool.package' -and $_.state -eq 'uploaded' })
+          if ($previous -cne "v$env:PREVIOUS" -or $head -cne $env:GITHUB_SHA -or !$draft.draft -or $draft.prerelease -or $draft.target_commitish -cne $head -or $draft.tag_name -cne $desc.tag) { throw '发布来源不符' }
+          $asset=@($draft.assets | Where-Object { $_.name -ceq "$env:PACKAGE_KIND.package" -and $_.state -eq 'uploaded' })
           if ($asset.Count -ne 1 -or $asset[0].digest -ne "sha256:$env:CACHE_SHA256") { throw '缓存附件不符' }
           $dir=Join-Path $env:LOCALAPPDATA 'cn.mcutool.desktop/tool-update'
           New-Item -ItemType Directory -Path $dir | Out-Null
@@ -63,6 +75,16 @@ jobs:
           if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw '二进制重定向需要 PowerShell 7.4' }
           gh api "$repo/releases/assets/$($asset[0].id)" -H 'Accept: application/octet-stream' > $file
           if ($LASTEXITCODE -or (Get-FileHash $file).Hash -ne $env:CACHE_SHA256) { throw '旧版使用的缓存与本机留存件不一致' }
+          # AI:两条验收路径分别核对安装器，避免用两次完整包升级代替增量验收。
+          $expected=if ($env:PACKAGE_KIND -eq 'delta') { $desc.delta.sha256 } else { $desc.sha256 }
+          $stream=[IO.File]::OpenRead($file)
+          try {
+            $reader=[IO.BinaryReader]::new($stream)
+            $len=$reader.ReadInt32()
+            if ($len -lt 1 -or $len -gt 16384) { throw '缓存头长度不符' }
+            $stream.Position=4+$len
+            if ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream)) -ne $expected) { throw '缓存中的安装器不符' }
+          } finally { $stream.Dispose() }
           Write-Host "草稿 $env:RELEASE_ID 提交 $head 缓存 SHA256 $env:CACHE_SHA256"
       - uses: actions/setup-python@v5
         with:
@@ -77,7 +99,6 @@ jobs:
           .venv/Scripts/python.exe -m pip install --no-deps -e .
       - name: 由旧版离线验签、安装、重启，核对设置和历史
         env:
-          PREVIOUS: '1.1.4'
           TEST_DRAFT_OFFLINE: 'true'
         run: |
           # AI:安装器以用户身份重启后不会继承旧进程的测试参数，仅为隔离机上的工作台设置回环调试端口。
@@ -95,6 +116,11 @@ jobs:
       - name: 重开升级后的工作台复测按键、文件和原有功能
         run: |
           $install=Join-Path $env:LOCALAPPDATA 'MCU TOOL'
+          $manifest=Get-Content integrations/desktop-files.json -Raw | ConvertFrom-Json -AsHashtable
+          foreach ($entry in $manifest.files.GetEnumerator()) {
+            if ((Get-FileHash -LiteralPath (Join-Path $install $entry.Key)).Hash -ne $entry.Value) { throw "升级后文件不一致 $($entry.Key)" }
+          }
+          Write-Host "已逐一核对 $($manifest.files.Count) 个运行文件"
           $env:MCUTOOL_TEST_DESKTOP=Join-Path $install 'mcutool-desktop.exe'
           $env:MCUTOOL_TEST_SERVICE=Join-Path $install 'runtime/MCUTOOL-service/MCUTOOL-service.exe'
           $env:MCUTOOL_TEST_PWSH=(Get-Command pwsh.exe).Source
@@ -105,7 +131,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: desktop-checks
+          name: desktop-checks-${{ matrix.package }}
           path: |
             ${{ runner.temp }}/before-upgrade.png
             ${{ runner.temp }}/after-upgrade.png

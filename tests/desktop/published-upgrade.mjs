@@ -131,7 +131,7 @@ try {
   const install = recovery ? await checkRecovery(page, old)
     : page.getByRole('region',{name:'工具更新'}).getByRole('button',{name:offline ? '安装已下载的 ' + expected : '立即安装',exact:true})
   if (offline) {
-    await page.getByLabel('按键动作模板',{exact:true}).waitFor()
+    await page.getByRole('button',{name:'K1',exact:true}).waitFor()
     await install.waitFor()
     await page.screenshot({path:join(process.env.RUNNER_TEMP,'before-upgrade.png'),fullPage:true})
   }
