@@ -28,6 +28,16 @@ public static class DesktopTestWindow {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder text, int count);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint message, IntPtr w, IntPtr l);
+  [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern IntPtr SendMessage(IntPtr h, uint message, IntPtr w, IntPtr l);
+  /// AI:向指定工作台的文件名输入框逐字输入，使系统对话框收到编辑通知。@param handle 控件句柄。@param pid 测试程序编号。@param value 保存路径。@return 无。
+  public static void TypeFileName(int handle, int pid, string value) {
+    IntPtr edit = new IntPtr(handle);
+    uint owner;
+    GetWindowThreadProcessId(edit, out owner);
+    if (owner != pid || handle == 0) throw new InvalidOperationException("文件名控件不属于测试程序");
+    SendMessage(edit, 0x00B1, IntPtr.Zero, new IntPtr(-1)); // AI:EM_SETSEL 全选文件名。
+    foreach (char ch in value) SendMessage(edit, 0x0102, new IntPtr(ch), new IntPtr(1)); // AI:WM_CHAR 输入路径。
+  }
   /// AI:枚举指定PID的工作台顶层窗口。@param pid 明确测试进程。@return 匹配的窗口句柄。
   public static IntPtr[] Find(int pid) {
     var windows = new List<IntPtr>();
@@ -65,7 +75,7 @@ if ($Action -eq 'save' -or $Action -eq 'inspect') {
     $value = [System.Windows.Automation.ValuePattern]$filename.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
     $initial = $value.Current.Value
     $filename.SetFocus()
-    $value.SetValue($OutputPath)
+    [DesktopTestWindow]::TypeFileName($filename.Current.NativeWindowHandle,$TargetProcessId,$OutputPath)
     Start-Sleep -Milliseconds 500
     $actual = $value.Current.Value
     if ($actual -cne $OutputPath) { throw "保存路径未生效，读回 $actual" }
@@ -77,7 +87,9 @@ if ($Action -eq 'save' -or $Action -eq 'inspect') {
     }
     if (-not (Test-Path -LiteralPath $OutputPath -PathType Leaf)) {
         $files = Get-ChildItem -LiteralPath (Split-Path -Parent $OutputPath) -File | Select-Object -ExpandProperty Name
-        throw "未在指定位置保存 $actual，测试目录内有 $files"
+        $locations = @([Environment]::GetFolderPath('MyDocuments'),[Environment]::GetFolderPath('DesktopDirectory'),(Join-Path $env:USERPROFILE 'Downloads'),$projectRoot)
+        $found = Get-ChildItem -LiteralPath $locations -File -ErrorAction SilentlyContinue | Where-Object Name -Like "$initial*" | Select-Object -ExpandProperty FullName
+        throw "未在指定位置保存 $actual，测试目录内有 $files，其他位置同名文件 $found"
     }
     exit 0
 }

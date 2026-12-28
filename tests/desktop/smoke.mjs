@@ -112,6 +112,7 @@ try {
   await until('手动接通 K3',async()=>(await status()).device_state.keys_mask===4)
   await page.mouse.up()
   await until('松开 K3',async()=>(await status()).device_state.keys_mask===0)
+  report.checks.push('手动按住 K3 后模拟设备接通，松开后断开')
   await keyButton('新建脚本').click()
   await page.getByLabel('脚本名称').fill('验收组合键')
   await keyButton('第 1 步 K2').click()
@@ -127,6 +128,7 @@ try {
   const exportedKeys=JSON.parse(readFileSync(scriptsFile,'utf8')).scripts
   assert.deepEqual(exportedKeys.map(s=>s.name),['验收组合键'])
   assert.deepEqual(exportedKeys[0].steps.map(s=>s.mask),[3,0,3])
+  report.checks.push('原生另存为保存 JSON，组合键及名称回读正确')
   await keyButton('编辑 验收组合键').click()
   await keyButton('删除脚本').click()
   await keyButton('确认删除').click()
