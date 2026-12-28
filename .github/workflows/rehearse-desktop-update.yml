@@ -18,6 +18,9 @@ jobs:
     if: github.repository == 'xiaohuihuitop/AI_MCUTOOL' && github.ref == 'refs/heads/master'
     runs-on: windows-2022
     timeout-minutes: 20
+    env:
+      # AI:英文 Windows 默认代码页无法读取包含中文注释的 UTF-8 锁文件。
+      PYTHONUTF8: '1'
     permissions:
       # AI:GitHub 只对可推送身份返回草稿。只在读取指定草稿的步骤中传入令牌。
       contents: write
