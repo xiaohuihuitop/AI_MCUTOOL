@@ -56,6 +56,18 @@ export async function exportDiagnostics(): Promise<boolean> {
   return true
 }
 
+/** AI:通过桌面保存框或浏览器下载按键脚本。@param content 脚本 JSON 文本。@returns 已保存或开始下载为 true，取消保存为 false。 */
+export async function saveKeyScripts(content: string): Promise<boolean> {
+  if (isDesktop) return desktopCommand<boolean>('desktop_save_key_scripts', {content})
+  const url = URL.createObjectURL(new Blob([content], {type:'application/json;charset=utf-8'}))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'MCUTOOL-按键脚本.json'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return true
+}
+
 /** AI:保存当前图表的CSV原始采样。@param filename 默认文件名。@param parts UTF-8无BOM文本块。@returns 已保存/开始下载为true，原生取消为false。 */
 export async function saveWaveform(filename: string, parts: string[]): Promise<boolean> {
   // AI:仅在导出文件边界添加UTF-8标记，让表格软件直接打开时正确识别中文。

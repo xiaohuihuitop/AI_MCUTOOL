@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
 test.use({baseURL:'http://127.0.0.1:28768'})
 
@@ -52,6 +53,85 @@ test('离线编辑三个按键脚本，校验时长，刷新保留，删除后�
   await button(page,'确认删除').click()
   await expect(add).toBeVisible()
   await expect(button(page,'编辑 组合键开机')).toHaveCount(0)
+})
+
+test('按键脚本可选中多份导出，在另一工作台预览并追加，不覆盖或执行', async ({page,browser}, testInfo) => {
+  await page.goto('/')
+  await expect(button(page,'导出按键脚本')).toBeDisabled()
+  for (const name of ['保留在本机','双键点按','循环测试']) {
+    await button(page,'新建脚本').click()
+    await page.getByLabel('脚本名称').fill(name)
+    await page.getByLabel('执行次数').fill('6')
+    await button(page,'第 1 步 K4').click()
+    await button(page,'第 3 步 K4').click()
+    await page.getByLabel('第 2 步延迟').fill('1234')
+    if (name==='循环测试') await page.getByLabel('持续循环').check()
+    await button(page,'保存脚本').click()
+  }
+  await button(page,'导出按键脚本').click()
+  await page.getByRole('checkbox',{name:/保留在本机/}).uncheck()
+  await page.getByRole('dialog').screenshot({path:testInfo.outputPath('导出按键脚本.png')})
+  const downloading = page.waitForEvent('download')
+  await button(page,'确认导出').click()
+  const file = await downloading
+  const path = testInfo.outputPath(file.suggestedFilename())
+  await file.saveAs(path)
+  const data = JSON.parse(readFileSync(path,'utf8'))
+  expect(data.scripts.map((s:any)=>s.name)).toEqual(['双键点按','循环测试'])
+  expect(data.scripts[0].steps.map((s:any)=>s.mask)).toEqual([9,0,9])
+  const other = await browser.newPage()
+  try {
+    const commands:string[] = []
+    other.on('request', request => {if (request.url().endsWith('/api/commands')) commands.push(request.url())})
+    await other.goto(page.url())
+    await button(other,'新建脚本').click()
+    await other.getByLabel('脚本名称').fill('已有脚本')
+    await button(other,'保存脚本').click()
+    const picking = other.waitForEvent('filechooser')
+    await button(other,'导入按键脚本').click()
+    await (await picking).setFiles(path)
+    await other.getByRole('dialog').screenshot({path:testInfo.outputPath('导入按键脚本.png')})
+    await button(other,'取消').click()
+    await expect(button(other,'编辑 双键点按')).toHaveCount(0)
+    await other.getByLabel('选择按键脚本文件').setInputFiles(path)
+    await button(other,'确认导入').click()
+    await other.reload()
+    await expect(button(other,'编辑 已有脚本')).toBeVisible()
+    await expect(button(other,'循环测试 循环')).toBeVisible()
+    await button(other,'编辑 双键点按').click()
+    await expect(other.getByLabel('执行次数')).toHaveValue('6')
+    await expect(other.getByLabel('第 2 步延迟')).toHaveValue('1234')
+    await expect(button(other,'第 3 步 K4')).toHaveAttribute('aria-pressed','true')
+    await button(other,'取消').click()
+    await button(other,'导入按键脚本').click()
+    await expect(other.getByRole('alert')).toContainText('3 个脚本')
+    await button(other,'编辑 双键点按').click()
+    await button(other,'删除脚本').click()
+    await button(other,'确认删除').click()
+    await other.getByLabel('选择按键脚本文件').setInputFiles(path)
+    await expect(button(other,'确认导入')).toBeDisabled()
+    await other.getByRole('checkbox',{name:/循环测试/}).uncheck()
+    await button(other,'确认导入').click()
+    await expect(button(other,'编辑 双键点按')).toBeVisible()
+    expect(commands).toEqual([])
+  } finally { await other.close() }
+})
+
+test('不接收损坏、版本不符或部分步骤无效的按键脚本',async({page})=>{
+  await page.goto('/')
+  const good = {name:'只读预览',infinite:false,repeat:2,steps:[{action:'down',mask:1,ms:100}]}
+  const file = {format:'mcutool.keyScripts',version:1,scripts:[good]}
+  const inputs = ['{',JSON.stringify({...file,version:2}), JSON.stringify({...file,scripts:[good,good,good,good]}),
+    ...[{repeat:1001},{name:' '},{infinite:1},{steps:[{action:'down',mask:32,ms:100}]},
+      {steps:[{action:'delay',mask:0,ms:9}]},{repeat:11,steps:[{action:'delay',mask:0,ms:60000}]}]
+      .map(change => JSON.stringify({...file,scripts:[good,{...good,...change}]}))]
+  for (const input of inputs) {
+    await page.getByLabel('选择按键脚本文件').setInputFiles({name:'无效.json',mimeType:'application/json',buffer:Buffer.from(input)})
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(button(page,'导出按键脚本')).toBeDisabled()
+    await page.reload()
+  }
 })
 
 test('手动按住与松开独立操作，脚本支持多键、部分弹起、按次数执行和持续循环', async ({ page }, testInfo) => {

@@ -119,18 +119,34 @@ async fn desktop_save_waveform(app: AppHandle, filename: String, content: String
     if !filename.starts_with("MCUTOOL-") || !filename.ends_with(".csv") || filename.contains(['/', '\\', '\0']) || content.len() > 128 * 1024 * 1024 {
         return Err("波形导出内容或名称不合法".into());
     }
+    save_text(&app, &filename, content, "CSV 波形数据", "csv", "波形").await
+}
+
+#[tauri::command]
+/// AI:仅通过用户选择的保存路径导出按键脚本。@param app 桌面实例。@param content 脚本 JSON。@return 保存成功为 true，取消为 false。
+async fn desktop_save_key_scripts(app: AppHandle, content: String) -> Result<bool, String> {
+    if content.len() > 1024 * 1024 || serde_json::from_str::<Value>(&content).is_err() {
+        return Err("按键脚本文件无效或超过 1 MB".into());
+    }
+    save_text(&app, "MCUTOOL-按键脚本.json", content, "按键脚本", "json", "按键脚本").await
+}
+
+/// AI:选定目标后在同一目录写完临时文件再替换。@param app 桌面实例。@param filename 默认文件名。@param content UTF-8 文本。@param filter 文件类型名称。@param extension 扩展名。@param kind 提示中的数据名称。@return 保存成功为 true，取消为 false，失败返回错误。
+async fn save_text(app: &AppHandle, filename: &str, content: String, filter: &'static str, extension: &'static str, kind: &'static str) -> Result<bool, String> {
+    let app = app.clone();
+    let filename = filename.to_owned();
     tauri::async_runtime::spawn_blocking(move || {
-        let target = app.dialog().file().add_filter("CSV 波形数据", &["csv"]).set_file_name(&filename).blocking_save_file();
+        let target = app.dialog().file().add_filter(filter, &[extension]).set_file_name(&filename).blocking_save_file();
         let Some(target) = target else { return Ok(false); };
         let target: PathBuf = target.into_path().map_err(|_| "所选保存位置不受支持")?;
         let parent = target.parent().ok_or("保存位置不合法")?;
         let mut file = tempfile::NamedTempFile::new_in(parent).map_err(|_| "保存目录不可写")?;
-        file.write_all(content.as_bytes()).map_err(|_| "波形数据写入失败，原文件保持")?;
-        file.flush().map_err(|_| "波形数据写入失败")?;
-        file.as_file().sync_all().map_err(|_| "波形数据保存失败")?;
+        file.write_all(content.as_bytes()).map_err(|_| format!("{kind}数据写入失败，原文件保持"))?;
+        file.flush().map_err(|_| format!("{kind}数据写入失败"))?;
+        file.as_file().sync_all().map_err(|_| format!("{kind}数据保存失败"))?;
         file.persist(target).map_err(|_| "无法保存到所选位置，请检查文件占用或权限")?;
         Ok(true)
-    }).await.map_err(|_| "波形导出失败")?
+    }).await.map_err(|_| format!("{kind}导出失败"))?
 }
 
 /// AI:维护当前桌面会话，更新交接期间暂停续约。@param app 桌面实例。@return 无。
@@ -178,7 +194,7 @@ fn main() {
             }
         }))
         .manage(DesktopState { backend: Mutex::new(None), error: Mutex::new(config_error.clone()), exit_pending: AtomicBool::new(false), checking_update: AtomicBool::new(false), update_status: Mutex::new(updates::Status::Idle), exiting: AtomicBool::new(false), settings })
-        .invoke_handler(tauri::generate_handler![desktop_context, desktop_start_status, desktop_exit, desktop_stop, desktop_export, desktop_save_recording, desktop_save_waveform, updates::desktop_update_status, updates::desktop_prepare_update, updates::desktop_install_update])
+        .invoke_handler(tauri::generate_handler![desktop_context, desktop_start_status, desktop_exit, desktop_stop, desktop_export, desktop_save_recording, desktop_save_waveform, desktop_save_key_scripts, updates::desktop_update_status, updates::desktop_prepare_update, updates::desktop_install_update])
         .setup(move |app| {
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("MCU TOOL · 设备工作台").inner_size(1280.0, 900.0).min_inner_size(920.0, 680.0)

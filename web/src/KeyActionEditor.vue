@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { KeyRound, ListOrdered, Pencil, Play, Plus, Square } from 'lucide-vue-next'
-import type { Job } from './api'
-import { keys, prepareScript, readScripts, scriptLimit, writeScripts, type KeyScript } from './keyScripts'
+import { saveKeyScripts, type Job } from './api'
+import { decodeScripts, encodeScripts, keys, prepareScript, readScripts, scriptLimit, writeScripts, type KeyScript } from './keyScripts'
 import KeyScriptDialog from './KeyScriptDialog.vue'
 
 const props = defineProps<{
@@ -18,6 +18,13 @@ const props = defineProps<{
 const scripts = ref<KeyScript[]>([])
 const loadError = ref(false), saveError = ref('')
 const editing = ref<number>()
+const picker = ref<HTMLInputElement>(), transfer = ref<HTMLDialogElement>()
+const importing = ref(false)
+const choices = ref<KeyScript[]>([])
+const selected = ref<number[]>([])
+const transferError = ref(''), transferring = ref(false)
+const freeSlots = computed(() => scriptLimit - scripts.value.length)
+const tooMany = computed(() => importing.value && selected.value.length > freeSlots.value)
 const held = ref<{key:number; source:string}>()
 const local = ref<{id:string; script?:KeyScript}>()
 const starting = ref(false), stopping = ref('')
@@ -28,6 +35,52 @@ const available = computed(() => props.canWrite && !props.busy && !target.value 
 const canStop = computed(() => props.canWrite && !!target.value && !stopping.value)
 
 try { scripts.value = readScripts() } catch { loadError.value = true }
+
+/** AI:展示可勾选的脚本，确认前不写入脚本或文件。@param items 导入的脚本，导出时不传。@returns 弹窗已打开。 */
+async function showTransfer(items?: KeyScript[]) {
+  transferError.value = ''
+  importing.value = !!items
+  choices.value = items ?? scripts.value
+  selected.value = choices.value.map((_, i) => i)
+  await nextTick()
+  transfer.value?.showModal()
+}
+
+/** AI:有空位时打开文件选择窗口。@returns 无。 */
+function requestImport() {
+  transferError.value = ''
+  if (!freeSlots.value) { transferError.value = '已保存 3 个脚本，请先删除一个再导入。'; return }
+  picker.value?.click()
+}
+
+/** AI:读取用户指定的单个文件，取消或校验失败时保留现有脚本。@returns 校验及预览完成。 */
+async function pickScripts() {
+  const file = picker.value?.files?.[0]
+  if (!file) return
+  picker.value!.value = ''
+  transferring.value = true
+  try { await showTransfer(await decodeScripts(file)) }
+  catch (error) { transferError.value = (error as Error).message }
+  finally { transferring.value = false }
+}
+
+/** AI:按原顺序导出或一次性追加选中的脚本，不执行硬件动作。@returns 保存完成或用户取消。 */
+async function confirmTransfer() {
+  if (transferring.value || !selected.value.length || tooMany.value) return
+  transferError.value = ''
+  transferring.value = true
+  const chosen = choices.value.filter((_, i) => selected.value.includes(i))
+  try {
+    if (importing.value) {
+      const next = [...scripts.value, ...chosen]
+      writeScripts(next)
+      scripts.value = next
+    } else if (!await saveKeyScripts(encodeScripts(chosen))) return
+    transfer.value?.close()
+  } catch (error) {
+    transferError.value = importing.value ? '无法保存脚本，请检查本机存储空间和权限。' : (error as Error).message
+  } finally { transferring.value = false }
+}
 
 watch(() => props.jobs, (jobs, previous) => {
   const current = jobs.find(j => j.request_id === local.value?.id)
@@ -118,6 +171,7 @@ function save(script?: KeyScript) {
   try {
     writeScripts(next)
     scripts.value = next
+    transferError.value = ''
     editing.value = undefined
   } catch { saveError.value = '无法保存脚本，请检查本机存储空间和权限。' }
 }
@@ -145,9 +199,28 @@ function save(script?: KeyScript) {
     </button>
 
     <div class="panel-title scripts-title">
-      <h2><ListOrdered :size="17"/>按键脚本</h2>
-      <span class="count">{{scripts.length}} / {{scriptLimit}}</span>
+      <h2><ListOrdered :size="17"/>按键脚本 <span class="count">{{scripts.length}}/{{scriptLimit}}</span></h2>
+      <div class="file-actions">
+        <button class="text-button" aria-label="导入按键脚本" :disabled="loadError || transferring || !!held" @click="requestImport">导入</button>
+        <button class="text-button" aria-label="导出按键脚本" :disabled="!scripts.length || transferring || !!held" @click="showTransfer()">导出</button>
+      </div>
     </div>
+    <input hidden ref="picker" type="file" accept=".json,application/json" aria-label="选择按键脚本文件" @change="pickScripts"/>
+    <dialog v-if="choices.length" ref="transfer" aria-labelledby="transfer-title" @close="choices=[]; transferError=''" @cancel="transferring && $event.preventDefault()">
+      <h2 id="transfer-title">{{importing ? '导入按键脚本' : '导出按键脚本'}}</h2>
+      <p class="hint">{{importing ? '还可添加 ' + freeSlots + ' 个脚本。导入后不会自动执行。' : '将勾选的脚本保存到一个 JSON 文件中。'}}</p>
+      <label v-for="(item,i) in choices" :key="i" class="file-choice">
+        <input type="checkbox" v-model="selected" :value="i" :disabled="transferring"/>
+        <span>{{item.name}}</span><small>{{item.steps.length}} 步 · {{item.infinite ? '持续循环' : item.repeat + ' 次'}}</small>
+      </label>
+      <p v-if="tooMany" class="inline-error" role="alert">可用位置不足，请减少勾选的脚本。</p>
+      <p v-if="transferError" class="inline-error" role="alert">{{transferError}}</p>
+      <div class="button-row">
+        <button class="button" :disabled="transferring" @click="transfer?.close()">取消</button>
+        <button class="button primary" :disabled="transferring || !selected.length || tooMany" @click="confirmTransfer">{{importing ? '确认导入' : '确认导出'}}</button>
+      </div>
+    </dialog>
+    <p v-if="transferError && !transfer?.open" class="inline-error" role="alert">{{transferError}}</p>
     <p v-if="loadError" class="inline-error">无法读取本机按键脚本，请检查保存的数据。</p>
     <div v-for="(script,index) in scripts" :key="index" class="script">
       <button v-if="running===script" class="run stop" :disabled="!canStop || starting" @click="stop">
@@ -161,7 +234,7 @@ function save(script?: KeyScript) {
         <ListOrdered v-if="running===script" :size="17"/><Pencil v-else :size="15"/>
       </button>
     </div>
-    <button v-if="!loadError && scripts.length < scriptLimit" class="button add" @click="saveError=''; editing=scripts.length">
+    <button v-if="!loadError && scripts.length < scriptLimit" class="button add" @click="saveError=''; transferError=''; editing=scripts.length">
       <Plus :size="15"/>新建脚本
     </button>
     <KeyScriptDialog v-if="editing!==undefined" :script="scripts[editing]" :save-error="saveError"
@@ -182,6 +255,17 @@ function save(script?: KeyScript) {
 .key-cap.pressed .pin-light{background:#16a57b}
 .hint{font-size:11px;line-height:1.6}
 .scripts-title{padding-top:15px;border-top:1px solid var(--line);margin-top:3px}
+.file-actions{display:flex;gap:4px}
+.file-actions button{padding:5px 3px}
+dialog{width:min(402px,calc(100vw - 24px));border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--ink);box-shadow:0 20px 70px #13274038}
+dialog::backdrop{background:#16233866}
+dialog .hint{margin:8px 0 16px;font-size:12px}
+.file-choice{display:flex;align-items:center;gap:10px;padding:12px 10px;margin:7px 0;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.file-choice:has(:checked){background:#f2f7ff;border-color:#9cbcf8}
+.file-choice input{margin:0;min-height:16px;width:16px;accent-color:var(--blue);flex-shrink:0}
+.file-choice span{font-size:13px;flex:1;overflow-wrap:anywhere;color:var(--ink)}
+dialog .button-row{justify-content:flex-end;margin-top:20px}
+.inline-error{margin:0}
 .count,small{font-size:11px;color:var(--muted);font-weight:400;white-space:nowrap}
 .script{display:flex;border:1px solid var(--line);border-radius:6px;align-items:center;overflow:hidden}
 .run{flex:1;min-width:0;color:var(--ink);background:white;border:none;text-align:left;display:flex;gap:7px;padding:0 8px 0 10px;align-items:center;min-height:37px;font-size:13px}

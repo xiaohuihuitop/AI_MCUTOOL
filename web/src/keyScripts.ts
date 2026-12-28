@@ -5,6 +5,8 @@ export const stepLimit = 128
 export const keys = [1, 2, 3, 4, 5]
 const minStepMs = 10 // AI:工具板能单独执行的最短按键状态。
 const storageKey = 'mcutool.keyScripts'
+const fileFormat = 'mcutool.keyScripts'
+const fileLimit = 1024 * 1024 // AI:三份完整脚本仅几十 KB，限制误选大文件时的读取量。
 
 /** AI:生成可直接修改的单次点按草稿。@returns 尚未保存的独立步骤。 */
 export function newScript(): KeyScript {
@@ -61,4 +63,38 @@ export function readScripts(): KeyScript[] {
 /** AI:一次写入已校验的脚本列表。@param scripts 保存或删除后的列表。@returns 无，存储失败时抛错。 */
 export function writeScripts(scripts: KeyScript[]) {
   localStorage.setItem(storageKey, JSON.stringify(scripts))
+}
+
+/** AI:导出脚本配置，排除本机运行状态与设备信息。@param scripts 用户勾选的脚本。@returns 可跨工作台使用的 JSON 文件内容。 */
+export function encodeScripts(scripts: KeyScript[]) {
+  const content = JSON.stringify({format:fileFormat, version:1, scripts}, null, 2)
+  if (new Blob([content]).size > fileLimit) throw new Error('所选脚本超过 1 MB，请缩短名称后导出。')
+  return content
+}
+
+/** AI:严格校验整份文件并构造独立的待选列表，未确认前不修改本机数据。@param file 用户选择的文件。@returns 所有可导入脚本，内容无效时抛错。 */
+export async function decodeScripts(file: File): Promise<KeyScript[]> {
+  if (file.size > fileLimit) throw new Error('文件超过 1 MB，请选择按键脚本文件。')
+  let data
+  try {
+    data = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()))
+  } catch { throw new Error('无法读取文件，请选择有效的 UTF-8 JSON 文件。') }
+  if (data?.format !== fileFormat || data.version !== 1 || !Array.isArray(data.scripts)) {
+    throw new Error('无法识别该文件，请选择 MCU TOOL 导出的按键脚本。')
+  }
+  if (!data.scripts.length || data.scripts.length > scriptLimit) throw new Error('一个文件应包含 1～3 个脚本。')
+  return data.scripts.map((item: KeyScript, i: number) => {
+    if (typeof item?.name !== 'string' || typeof item.infinite !== 'boolean' || !Array.isArray(item.steps)
+        || (item.infinite && !Number.isInteger(item.repeat) && !Object.is(item.repeat, ''))
+        || item.steps.length > stepLimit || item.steps.some(step => !step || typeof step !== 'object'
+          || !Number.isInteger(step.mask) || step.mask < 0 || step.mask > 31
+          || (!Number.isFinite(step.ms) && !Object.is(step.ms, '')))) {
+      throw new Error(`第 ${i+1} 个脚本格式不正确。`)
+    }
+    const script = {name:item.name.trim(), infinite:item.infinite, repeat:item.repeat,
+      steps:item.steps.map(({action,mask,ms}) => ({action,mask,ms}))}
+    const {error} = prepareScript(script)
+    if (error) throw new Error(`第 ${i+1} 个脚本，${error}`)
+    return script
+  })
 }
