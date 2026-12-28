@@ -104,8 +104,14 @@ const oldDesktop = spawn(exe, [], {windowsHide:true, stdio:'ignore', env:{...pro
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port=29756'}})
 let browser
 try {
-  const old = await until('旧版后台启动', runtime)
+  // AI:首次写入的 starting 记录没有版本与端口，只能用 ready 记录核对旧版。
+  const old = await until('旧版后台启动', () => {
+    const info = runtime()
+    if (info?.state === 'failed') throw Error(info.error.message)
+    return info?.state === 'ready' && info
+  })
   assert.equal(old.version, previous)
+  console.log('旧版后台已启动', old.version)
   await until('旧工作台调试端口', () => fetch(debug + '/json/version').then(r => r.ok, () => false))
   browser = await chromium.connectOverCDP(debug)
   const page = await until('旧工作台就绪', () => browser.contexts().flatMap(c => c.pages()).find(p => p.url() === old.url + '/'))
@@ -130,6 +136,7 @@ try {
     await page.screenshot({path:join(process.env.RUNNER_TEMP,'before-upgrade.png'),fullPage:true})
   }
   await install.click()
+  console.log('旧版已核对目标版本，已点击安装', expected)
   await until('旧桌面退出', () => oldDesktop.exitCode !== null)
   await browser.close()
   browser = null
@@ -143,6 +150,7 @@ try {
   assert.equal(installed(), expected)
   assert.equal(readFileSync(configFile,'utf8'), settings)
   assert.equal(readFileSync(historyFile,'utf8'), history)
+  console.log('新版本启动且配置、历史一致', expected)
   // AI:单实例提示与主窗口均以 MCU TOOL 开头，窗口检查要求只有一个可见工作台。
   const pid = execFileSync('powershell.exe',['-NoProfile','-Command',
     '(Get-Process -Name mcutool-desktop | Where-Object Path -eq $env:MCUTOOL_QA_EXE).Id'],
