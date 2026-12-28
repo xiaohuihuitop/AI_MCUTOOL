@@ -1,0 +1,100 @@
+name: Rehearse signed desktop update
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: 主线未公开的 1.1.5 草稿编号
+        required: true
+        type: string
+      cache_sha256:
+        description: 本机保留的 tool.package 文件 SHA256
+        required: true
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    if: github.repository == 'xiaohuihuitop/AI_MCUTOOL' && github.ref == 'refs/heads/master'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    permissions:
+      # AI:GitHub 只对可推送身份返回草稿。只在读取指定草稿的步骤中传入令牌。
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: 从上一正式版安装，准备隔离测试设备
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw '需要一次性 Windows 环境' }
+          $repo='xiaohuihuitop/AI_MCUTOOL'
+          $old=Invoke-RestMethod "https://raw.githubusercontent.com/$repo/v1.1.4/integrations/desktop-release.json"
+          if ($old.tag -cne 'v1.1.4' -or $old.installer -cne 'MCUTOOL-1.1.4-windows-x64-setup.exe') { throw '旧版发布描述不符' }
+          $file=Join-Path $env:RUNNER_TEMP $old.installer
+          curl.exe -fsSL --retry 2 "https://github.com/$repo/releases/download/v1.1.4/$($old.installer)" -o $file
+          if ($LASTEXITCODE -or (Get-FileHash $file).Hash -ne $old.sha256) { throw '旧版安装器摘要不符' }
+          $p=Start-Process -FilePath $file -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode) { throw '旧版安装失败' }
+      - name: 下载同一草稿的临时升级缓存并核对来源
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+          CACHE_SHA256: ${{ inputs.cache_sha256 }}
+        run: |
+          if ($env:RELEASE_ID -cnotmatch '^[1-9][0-9]*$' -or $env:CACHE_SHA256 -notmatch '^[a-f0-9]{64}$') { throw '草稿编号或摘要格式错误' }
+          $repo="repos/$env:GITHUB_REPOSITORY"
+          $head=gh api "$repo/git/ref/heads/master" --jq .object.sha
+          $previous=gh api "$repo/releases/latest" --jq .tag_name
+          $draft=gh api "$repo/releases/$env:RELEASE_ID" | ConvertFrom-Json
+          $desc=Get-Content integrations/desktop-release.json -Raw | ConvertFrom-Json
+          if ($previous -cne 'v1.1.4' -or $desc.tag -cne 'v1.1.5' -or $head -cne $env:GITHUB_SHA -or !$draft.draft -or $draft.prerelease -or $draft.target_commitish -cne $head -or $draft.tag_name -cne $desc.tag) { throw '发布来源不符' }
+          $asset=@($draft.assets | Where-Object { $_.name -ceq 'tool.package' -and $_.state -eq 'uploaded' })
+          if ($asset.Count -ne 1 -or $asset[0].digest -ne "sha256:$env:CACHE_SHA256") { throw '缓存附件不符' }
+          $dir=Join-Path $env:LOCALAPPDATA 'cn.mcutool.desktop/tool-update'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $file=Join-Path $dir 'tool.package'
+          if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw '二进制重定向需要 PowerShell 7.4' }
+          gh api "$repo/releases/assets/$($asset[0].id)" -H 'Accept: application/octet-stream' > $file
+          if ($LASTEXITCODE -or (Get-FileHash $file).Hash -ne $env:CACHE_SHA256) { throw '旧版使用的缓存与本机留存件不一致' }
+          Write-Host "草稿 $env:RELEASE_ID 提交 $head 缓存 SHA256 $env:CACHE_SHA256"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 准备测试依赖
+        run: |
+          npm.cmd ci --prefix web --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m venv .venv
+          .venv/Scripts/python.exe -m pip install -r requirements.lock.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .venv/Scripts/python.exe -m pip install --no-deps -e .
+      - name: 由旧版离线验签、安装、重启，核对设置和历史
+        env:
+          PREVIOUS: '1.1.4'
+          TEST_DRAFT_OFFLINE: 'true'
+        run: node tests/desktop/published-upgrade.mjs
+      - name: 重开升级后的工作台复测按键、文件和原有功能
+        run: |
+          $install=Join-Path $env:LOCALAPPDATA 'MCU TOOL'
+          $env:MCUTOOL_TEST_DESKTOP=Join-Path $install 'mcutool-desktop.exe'
+          $env:MCUTOOL_TEST_SERVICE=Join-Path $install 'runtime/MCUTOOL-service/MCUTOOL-service.exe'
+          $env:MCUTOOL_TEST_PWSH=(Get-Command pwsh.exe).Source
+          $env:MCUTOOL_SETUP_INSTALLED=$install
+          node tests/desktop/smoke.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .venv/Scripts/python.exe -m pytest -q tests/test_setup_desktop.py -k existing_runtime --basetemp=docs/temp/setup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-checks
+          path: |
+            ${{ runner.temp }}/before-upgrade.png
+            ${{ runner.temp }}/after-upgrade.png
+            docs/temp/desktop-ui-*/result.json
+            docs/temp/desktop-ui-*/*.png
+            docs/temp/desktop-ui-*/按键脚本.json
+          retention-days: 7

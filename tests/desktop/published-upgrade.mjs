@@ -20,6 +20,8 @@ const history = '{"sample":1}\n'
 const runtimeFile = join(dataDir, 'runtime.json')
 const debug = 'http://127.0.0.1:29756'
 const recovery = process.env.TEST_RECOVERY === 'true'
+const offline = process.env.TEST_DRAFT_OFFLINE === 'true'
+assert.ok(!offline || !recovery, '离线验收与公开更新恢复测试须分开执行')
 const desktopTemp = join(process.env.RUNNER_TEMP, 'desktop-update-temp')
 
 /** AI:读取实际安装的桌面文件版本。@returns Windows 产品版本。 */
@@ -97,6 +99,8 @@ writeFileSync(historyFile, history)
 if (recovery) mkdirSync(desktopTemp)
 const oldDesktop = spawn(exe, [], {windowsHide:true, stdio:'ignore', env:{...process.env,
   ...(recovery ? {TEMP:desktopTemp, TMP:desktopTemp} : {}),
+  // AI:只阻断隔离工作台的外部更新请求，保留本机后台通信。
+  ...(offline ? {HTTPS_PROXY:'http://127.0.0.1:1', NO_PROXY:'127.0.0.1,localhost'} : {}),
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port=29756'}})
 let browser
 try {
@@ -105,15 +109,26 @@ try {
   await until('旧工作台调试端口', () => fetch(debug + '/json/version').then(r => r.ok, () => false))
   browser = await chromium.connectOverCDP(debug)
   const page = await until('旧工作台就绪', () => browser.contexts().flatMap(c => c.pages()).find(p => p.url() === old.url + '/'))
-  await until('公开更新下载和验签', async () => {
+  await until(offline ? '旧版识别并验签离线草稿缓存' : '公开更新下载和验签', async () => {
     const state = await page.evaluate(() => window.__TAURI__.core.invoke('desktop_update_status'))
+    if (offline) {
+      if (state.phase === 'idle' || state.phase === 'checking') return false
+      assert.equal(state.phase, 'failed')
+      assert.equal(state.cached_version, expected, state.message)
+      return true
+    }
     if (state.phase === 'failed') throw Error(state.message)
     if (state.phase !== 'ready') return false
     assert.equal(state.version, expected)
     return true
   })
   const install = recovery ? await checkRecovery(page, old)
-    : page.getByRole('region',{name:'工具更新'}).getByRole('button',{name:'立即安装'})
+    : page.getByRole('region',{name:'工具更新'}).getByRole('button',{name:offline ? '安装已下载的 ' + expected : '立即安装',exact:true})
+  if (offline) {
+    await page.getByLabel('按键动作模板',{exact:true}).waitFor()
+    await install.waitFor()
+    await page.screenshot({path:join(process.env.RUNNER_TEMP,'before-upgrade.png'),fullPage:true})
+  }
   await install.click()
   await until('旧桌面退出', () => oldDesktop.exitCode !== null)
   await browser.close()
@@ -155,7 +170,20 @@ try {
   } finally {
     await fetch(current.url+'/api/sessions/current', {method:'DELETE', headers})
   }
-  console.log(`已验证正式桌面 ${previous} → ${expected}，桌面重启、同一数据目录回读成功，固件更新入口已加载。`)
+  if (offline) {
+    await until('自动重启后桌面调试端口', () => fetch(debug + '/json/version').then(r => r.ok, () => false))
+    browser = await chromium.connectOverCDP(debug)
+    const updated = await until('升级后的工作台页面', () => browser.contexts().flatMap(c => c.pages()).find(p => p.url() === current.url + '/'))
+    await updated.getByRole('button',{name:'导入按键脚本'}).waitFor()
+    await updated.getByRole('button',{name:'K1',exact:true}).waitFor()
+    await updated.screenshot({path:join(process.env.RUNNER_TEMP,'after-upgrade.png'),fullPage:true})
+    // AI:关闭本次升级的工作台，再由独立测试以测试模式重启已安装程序。
+    await updated.evaluate(() => window.__TAURI__.core.invoke('desktop_stop')).catch(()=>{})
+    await until('升级后的桌面和后台正常退出', () => {
+      try { process.kill(Number(pid),0); return false } catch (error) { return error.code==='ESRCH' && runtime()?.state==='stopped' }
+    })
+  }
+  console.log(`已验证${offline?'草稿离线':'正式在线'}升级 ${previous} → ${expected}，桌面重启、设置和历史记录回读成功，固件更新入口已加载。`)
 } finally {
   if (browser) await browser.close()
   oldDesktop.unref()
