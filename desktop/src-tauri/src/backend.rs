@@ -23,7 +23,7 @@ impl Settings {
             // AI:即使用户直接打开 app 下的 EXE 也只在预览目录保存数据，不读取正式版 desktop.json。
             let exe = std::env::current_exe().map_err(|_| "无法定位预览程序")?;
             let root = exe.parent().and_then(Path::parent).ok_or("请完整解压 A3.4 预览包")?;
-            Self { data_dir: root.join("data"), port: 5234, test_mode: false, hidden: false }
+            Self { data_dir: root.join("data"), port: 5235, test_mode: false, hidden: false }
         } else {
             Self::installed()?
         };
@@ -208,7 +208,7 @@ mod tests {
         let settings = Settings::load(&[], true).unwrap();
         let exe = std::env::current_exe().unwrap();
         assert_eq!(settings.data_dir, exe.parent().unwrap().parent().unwrap().join("data"));
-        assert_eq!(settings.port, 5234);
+        assert_eq!(settings.port, 5235);
         assert!(!settings.test_mode && !settings.hidden);
         assert!(Settings::load(&["--port".into(), "bad".into()], true).is_err());
     }

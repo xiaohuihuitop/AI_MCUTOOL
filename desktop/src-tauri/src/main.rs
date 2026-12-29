@@ -10,7 +10,7 @@ use tauri::{menu::{Menu, MenuItem}, tray::{MouseButton, MouseButtonState, TrayIc
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 // AI:仅独立预览构建使用此应用标识，正式版保持原数据目录和更新通道。
-const A34_PREVIEW: &str = "cn.mcutool.a34.lab2";
+const A34_PREVIEW: &str = "cn.mcutool.a34.swio";
 
 struct DesktopState {
     backend: Mutex<Option<Backend>>,
@@ -213,7 +213,7 @@ fn main() {
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 // AI:让 WebView2 将用户拖入的固件作为网页文件交付，后台不接受本地文件路径。
                 .disable_drag_drop_handler()
-                .title(if preview { "MCU TOOL · A3.4 开发预览" } else { "MCU TOOL · 设备工作台" })
+                .title(if preview { "MCU TOOL · A3.4 SWIO 预览" } else { "MCU TOOL · 设备工作台" })
                 .inner_size(1280.0, 900.0).min_inner_size(920.0, 680.0)
                 .visible(!hidden).center()
                 .on_navigation(move |url| url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") ||
@@ -230,13 +230,13 @@ fn main() {
                 }
             });
             let show = MenuItem::with_id(app, "show", "显示工作台", true, None::<&str>)?;
-            let update = MenuItem::with_id(app, "update", if preview { "A3.4 开发预览" } else { "检查更新…" }, !preview, None::<&str>)?;
+            let update = MenuItem::with_id(app, "update", if preview { "A3.4 SWIO 预览" } else { "检查更新…" }, !preview, None::<&str>)?;
             let export = MenuItem::with_id(app, "export", "导出诊断日志…", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "退出桌面端（后台继续运行）", true, None::<&str>)?;
             let stop = MenuItem::with_id(app, "stop", "停止后台并退出", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &update, &export, &exit, &stop])?;
             let tray = TrayIconBuilder::with_id("main").icon(app.default_window_icon().ok_or("缺少应用图标")?.clone())
-                .tooltip(if preview { "MCU TOOL · A3.4 开发预览" } else { "MCU TOOL · 关闭窗口后继续运行" })
+                .tooltip(if preview { "MCU TOOL · A3.4 SWIO 预览" } else { "MCU TOOL · 关闭窗口后继续运行" })
                 .menu(&menu).show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event { show_main(tray.app_handle()); }
