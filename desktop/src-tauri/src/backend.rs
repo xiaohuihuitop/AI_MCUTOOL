@@ -17,21 +17,34 @@ pub struct Settings {
 }
 
 impl Settings {
-    /// AI:读取明确的桌面配置并应用命令行覆盖。@param args 启动参数。@return 配置或可显示的输入错误，不寻找其他数据目录。
-    pub fn load(args: &[String]) -> Result<Self, String> {
-        let local = std::env::var_os("LOCALAPPDATA").ok_or("无法定位当前Windows用户目录")?;
-        let root = PathBuf::from(local).join("MCU_TOOL");
-        let file = root.join("desktop.json");
-        let mut settings = if file.exists() {
-            serde_json::from_slice::<Self>(&fs::read(&file).map_err(|_| "无法读取桌面配置")?)
-                .map_err(|_| "桌面配置格式不正确，请检查用户目录中的MCU_TOOL/desktop.json")?
+    /// AI:按构建标识选择固定的数据位置。@param args 启动参数。@param preview 是否独立开发预览。@return 配置或明确的输入错误。
+    pub fn load(args: &[String], preview: bool) -> Result<Self, String> {
+        let mut settings = if preview {
+            // AI:即使用户直接打开 app 下的 EXE 也只在预览目录保存数据，不读取正式版 desktop.json。
+            let exe = std::env::current_exe().map_err(|_| "无法定位预览程序")?;
+            let root = exe.parent().and_then(Path::parent).ok_or("请完整解压 A3.4 预览包")?;
+            Self { data_dir: root.join("data"), port: 5234, test_mode: false, hidden: false }
         } else {
-            Self { data_dir: root.join("data"), port: 5210, test_mode: false, hidden: false }
+            Self::installed()?
         };
         settings.apply_args(args)?;
         if !settings.data_dir.is_absolute() || settings.port < 1024 {
             return Err("数据目录必须为绝对路径，端口须为1024到65535".into());
         }
+        Ok(settings)
+    }
+
+    /// AI:读取已安装工作台的桌面配置。@return 正式版设置或配置读取错误。
+    fn installed() -> Result<Self, String> {
+        let local = std::env::var_os("LOCALAPPDATA").ok_or("无法定位当前Windows用户目录")?;
+        let root = PathBuf::from(local).join("MCU_TOOL");
+        let file = root.join("desktop.json");
+        let settings = if file.exists() {
+            serde_json::from_slice::<Self>(&fs::read(&file).map_err(|_| "无法读取桌面配置")?)
+                .map_err(|_| "桌面配置格式不正确，请检查用户目录中的MCU_TOOL/desktop.json")?
+        } else {
+            Self { data_dir: root.join("data"), port: 5210, test_mode: false, hidden: false }
+        };
         Ok(settings)
     }
 
@@ -183,6 +196,21 @@ mod tests {
         assert!(recording_path("../secrets", "runtime.json").is_err());
         assert!(recording_path("session", "..\\runtime.json").is_err());
         assert!(recording_path("session", "串口.bin").unwrap().starts_with("/api/recordings/session/"));
+    }
+
+    #[test]
+    /// AI:预览程序直接启动也不能借用正式版的配置或后台。@return 无，路径、标识或默认端口不符时断言失败。
+    fn a34_preview_uses_its_own_data_and_port() {
+        let config: Value = serde_json::from_str(include_str!("../../a34-preview.json")).unwrap();
+        let release: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(config["identifier"], crate::A34_PREVIEW);
+        assert_ne!(config["identifier"], release["identifier"]);
+        let settings = Settings::load(&[], true).unwrap();
+        let exe = std::env::current_exe().unwrap();
+        assert_eq!(settings.data_dir, exe.parent().unwrap().parent().unwrap().join("data"));
+        assert_eq!(settings.port, 5234);
+        assert!(!settings.test_mode && !settings.hidden);
+        assert!(Settings::load(&["--port".into(), "bad".into()], true).is_err());
     }
 
     #[test]
