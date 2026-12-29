@@ -50,3 +50,23 @@ def test_disconnect_stops_polling_and_allows_the_next_connection(tmp_path):
         assert len(device.requests) == count
         assert all(device.state[key] == value for key, value in before.items())
         assert client.post("/api/connect", headers=observer, json=spec).json()["device"]["device_id"] == device.device_id
+
+
+def test_many_detached_sessions_keep_active_observer_and_abandoned_owner(tmp_path):
+    """AI:长期运行只展示最近离线记录，保留在线观察者和需交接的持权人。@param tmp_path 运行目录。@return 无。"""
+    board = TestDevice()
+    app = create_app(tmp_path, token="test", transport_factory=lambda _: board, test_mode=True)
+    with TestClient(app, headers={"Authorization":"Bearer test"}) as http:
+        owner = http.post("/api/sessions", json={"kind":"web", "name":"原操作者"}).json()
+        observer = http.post("/api/sessions", json={"kind":"web", "name":"观察者"}).json()
+        headers = {"X-Session-ID":owner["session_id"]}
+        assert http.post("/api/connect", headers=headers, json={"kind":"usb","port":"TEST"}).is_success
+        assert http.post("/api/control/claim", headers=headers, json={}).is_success
+        http.delete("/api/sessions/current", headers=headers)
+        for n in range(45):
+            old = http.post("/api/sessions", json={"kind":"cli","name":str(n)}).json()
+            http.delete("/api/sessions/current", headers={"X-Session-ID":old["session_id"]})
+        state = http.get("/api/status", headers={"X-Session-ID":observer["session_id"]}).json()
+        assert state["control"]["owner"]["id"] == owner["client_id"]
+        assert not state["control"]["owner_active"]
+        assert {row["name"] for row in state["clients"]} == {"原操作者", "观察者", *(str(n) for n in range(15,45))}

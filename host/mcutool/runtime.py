@@ -687,6 +687,11 @@ class Runtime:
     def snapshot(self) -> dict:
         """AI:返回公共状态，不暴露令牌或控制秘密。@return 状态快照，未采集值不会补零。"""
         now, wall = time.monotonic(), time.time()
+        # AI:长期运行只保留最近登记的 30 个离线客户端。在线会话和待交接的操作者始终保留。
+        if len(self.sessions) > 30:
+            expired = [key for key, row in self.sessions.items() if key != self.owner and row["deadline"] <= now]
+            for key in expired[:-30]:
+                self.sessions.pop(key)
         clients = [{k: v for k, v in session.items() if k != "deadline"} | {"active": session["deadline"] > now}
                    for session in self.sessions.values()]
         owner = self.sessions.get(self.owner)

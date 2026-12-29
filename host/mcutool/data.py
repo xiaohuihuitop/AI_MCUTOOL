@@ -3,6 +3,7 @@ import asyncio
 from collections import deque
 from datetime import datetime, timezone
 import hashlib
+from itertools import islice
 import json
 from pathlib import Path
 import sqlite3
@@ -45,7 +46,14 @@ class History:
         if after > self.sequence:
             raise ToolError("CURSOR_RESET", "游标不属于当前后台，请核对后台标识后重新读取")
         oldest = self.items[0]["cursor"] if self.items else self.sequence + 1
-        rows = [item for item in self.items if item["cursor"] > after][:limit]
+        # AI:缓存游标连续，从较近的一端截取本页。实时观察通常只取末尾十几条。
+        start = max(0, after + 1 - oldest)
+        end = min(start + limit, len(self.items))
+        if start <= len(self.items) - end:
+            rows = list(islice(self.items, start, end))
+        else:
+            rows = list(islice(reversed(self.items), len(self.items) - end, len(self.items) - start))
+            rows.reverse()
         return {"items": rows, "next": rows[-1]["cursor"] if rows else max(after, oldest - 1),
                 "lost": max(0, oldest - after - 1)}
 
@@ -62,7 +70,8 @@ class JobStore:
         self.db.execute("CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, body TEXT NOT NULL, created REAL NOT NULL)")
         # AI:状态推送与设备采集共用事件循环，旧库也需要索引以避免每次刷新扫描整份任务日志。
         self.db.execute("CREATE INDEX IF NOT EXISTS jobs_created ON jobs(created)")
-        for row in self.db.execute("SELECT id,body FROM jobs").fetchall():
+        # AI:仅加载需要收尾的任务，启动时不把长期积累的完整日志读入内存。
+        for row in self.db.execute("SELECT id,body FROM jobs WHERE json_extract(body,'$.state') IN ('accepted','running')"):
             body = json.loads(row[1])
             if body["state"] in ("accepted", "running"):
                 body.update(state="unknown", error={"code": "BACKEND_RESTARTED", "message": "后台中断，请查询设备动作结果；未重放操作"})
