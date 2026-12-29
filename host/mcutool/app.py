@@ -162,8 +162,10 @@ def create_app(data_dir: Path, *, token: str | None = None, transport_factory=No
     async def ports(request: Request):
         """AI:只枚举USB身份，不打开串口。@param request 请求。@return 端口列表。"""
         session_id(request)
+        # AI:Windows 查询串口设备属性可能阻塞，共享采集和续约不能等待系统枚举。
+        devices = await asyncio.to_thread(list_ports.comports)
         return {"ports": [{"port": p.device, "description": p.description, "vid": p.vid, "pid": p.pid,
-                           "serial_number": p.serial_number, "esp_candidate": p.vid == 0x303A} for p in list_ports.comports()]}
+                           "serial_number": p.serial_number, "esp_candidate": p.vid == 0x303A} for p in devices]}
 
     @app.post("/api/connect")
     async def connect(request: Request, body: ConnectInput):

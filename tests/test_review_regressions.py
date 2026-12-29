@@ -149,3 +149,31 @@ def test_same_boot_reconnection_does_not_duplicate_measurements_or_uart(tmp_path
         assert serial_file.read_bytes() == b"ABCDEF"
         samples = http.get("/api/data/measurements", headers=headers).json()["items"]
         assert len({(s["boot_id"], s["seq"]) for s in samples}) == len(samples)
+
+
+def test_port_scan_cannot_freeze_shared_status(tmp_path, monkeypatch):
+    """AI:系统枚举慢时，另一客户端仍能读取共享状态。@param tmp_path 运行目录。@param monkeypatch 注入阻塞枚举。@return 无。"""
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    entered, release = Event(), Event()
+
+    def scan():
+        """AI:用独立等待代替真实 USB 扫描。@return 空端口列表。"""
+        entered.set()
+        release.wait(3)
+        return []
+
+    monkeypatch.setattr("mcutool.app.list_ports.comports", scan)
+    app = create_app(tmp_path, token="test", test_mode=True)
+    with TestClient(app, headers={"Authorization":"Bearer test"}) as client, ThreadPoolExecutor(2) as pool:
+        client.headers["X-Session-ID"] = client.post("/api/sessions",json={"name":"检查","kind":"web"}).json()["session_id"]
+        ports = pool.submit(client.get, "/api/ports")
+        try:
+            assert entered.wait(2)
+            status = pool.submit(client.get, "/api/status")
+            assert status.result(timeout=1).is_success
+            assert not ports.done()
+        finally:
+            release.set()
+        assert ports.result().json() == {"ports":[]}

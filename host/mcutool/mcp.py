@@ -67,8 +67,9 @@ def build_server(data_dir: Path) -> FastMCP:
     @server.tool()
     async def discover_devices() -> dict:
         """AI:只枚举USB端口，不默认选择、不打开设备。@return 端口身份，ESP候选不等于已验证工具。"""
+        devices = await asyncio.to_thread(list_ports.comports)
         return {"ports": [{"port": p.device, "description": p.description, "vid": p.vid, "pid": p.pid,
-                           "serial_number": p.serial_number, "esp_candidate": p.vid == 0x303A} for p in list_ports.comports()]}
+                           "serial_number": p.serial_number, "esp_candidate": p.vid == 0x303A} for p in devices]}
 
     @server.tool()
     async def connect(kind: Literal["usb", "http"] | None = None, port: str | None = None,
