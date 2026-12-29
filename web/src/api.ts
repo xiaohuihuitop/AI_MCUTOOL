@@ -1,9 +1,10 @@
 export type Sample = {channel: string; value: number | null; nominal: number | null; unit: string; quality: string; t_us: number; boot_id: string; device_id: string; cursor: number; seq?: number; stale?: boolean; age_ms?: number; break_before?: boolean}
-export type Job = {request_id: string; method: string; state: string; action_id: number | null; actor: string; error: {message: string} | null; created_at: number; result: Record<string, unknown> | null}
+export type Job = {request_id: string; method: string; state: string; action_id: number | null; actor: string; transport?: 'usb'|'http'; error: {message: string} | null; created_at: number; result: Record<string, unknown> | null}
 export type ImageInfo = {target:string; filename:string; size:number; sha256:string; start:number; end:number; segments:number}
 export type RttOptions = {channel:number; address:number|null}
 export type TargetStatus = {
   active:boolean; stage:string; request_id?:string; device_id?:string; boot_id?:string; target?:string; hz?:number
+  transport?:'usb'|'http'; swd_revision?:number; voltage_mv?:number; supply?:boolean; listening_at?:number; actor?:string
   after?:number; next?:number; percent?:number; received?:number; image?:ImageInfo; rtt?:RttOptions; address?:number
   flash?:{verified_bytes:number; core_state:string; elapsed_ms:number}; error?:{message:string}; failed_at?:string
 }
