@@ -1,4 +1,4 @@
-"""AI:仅在专用工作线程加载 pyOCD，绑定同一工具板的 CMSIS-DAP v2 接口。"""
+"""AI:仅在专用工作线程加载 pyOCD，使用同一工具板的 USB 或无线调试通道。"""
 from contextlib import closing, contextmanager
 from functools import lru_cache
 import os
@@ -95,9 +95,10 @@ def check_target(target, profile: Profile) -> None:
 
 
 @contextmanager
-def open_probe(profile: Profile, serial: str, frequency: int):
+def open_probe(profile: Profile, serial: str, frequency: int, *, wifi=None):
     """AI:只建立所选探针的附着会话，不自动解锁、复位或变速。
-    @param profile 型号。@param serial 板上 USB 序列号。@param frequency 时钟上限，单位 Hz。
+    @param profile 型号。@param serial 工具板序列号。@param frequency 时钟上限，单位 Hz。
+    @param wifi 已绑定当前设备的无线通道，USB 连接不传。
     @return 上下文内已核对的 pyOCD 会话。
     """
     options = {"no_config": True, "project_dir": os.getcwd(), "auto_unlock": False, "connect_mode": "attach",
@@ -106,7 +107,12 @@ def open_probe(profile: Profile, serial: str, frequency: int):
     # AI:枚举前也明确禁用启动目录的工程配置。
     with closing(_ToolSession(None, auto_open=False, options=options)):
         name = load_profile(profile)
-        interface = select_interface(PyUSBv2.get_all_connected_interfaces(), serial)
+        if wifi is not None:
+            if wifi.serial_number != serial:
+                raise ToolError("PROBE_MISMATCH", "无线调试接口与已连接工具板不匹配")
+            interface = wifi
+        else:
+            interface = select_interface(PyUSBv2.get_all_connected_interfaces(), serial)
         probe = _ToolProbe(DAPAccessCMSISDAP(None, interface=interface))
         try:
             with _ToolSession(probe, auto_open=False, options=options, target_override=name) as session:
@@ -114,7 +120,7 @@ def open_probe(profile: Profile, serial: str, frequency: int):
                 check_target(session.target, profile)
                 yield session
         finally:
-            # AI:首包握手出错时会话尚未标为打开，仍须释放本次占用的 USB 接口及其接收线程。
+            # AI:首包握手出错时会话尚未标为打开，仍须释放本次占用的接口。
             if not interface.closed:
                 interface.close()
 

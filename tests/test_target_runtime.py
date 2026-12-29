@@ -306,15 +306,11 @@ def test_unconfirmed_output_never_reuses_previous_off_state(bench, monkeypatch):
     assert not any(r["method"] == "power.select" for r in board.requests)
 
 
-def test_other_device_serial_and_wireless_session_are_rejected(bench, monkeypatch):
+def test_other_device_serial_is_rejected(bench, monkeypatch):
     """AI:设备证据必须来自同一块 USB 板。@param bench 隔离环境。@param monkeypatch 修改身份。@return 无。"""
     client, board, _ = bench
     args = {**options(board,0), "target":"PY32F030x8","voltage_mv":3300,"supply":False,
             "wiring_confirmed":True,"confirm_5v":False}
-    assert client.post("/api/connect",json={"kind":"http","address":"http://test","token":"fixture"}).is_success
-    assert client.post("/api/control/claim",json={}).is_success
-    assert submit(client,"swd.configure","wifi",args)["error"]["code"] == "INVALID_CONNECTION"
-    assert client.post("/api/disconnect").is_success
     monkeypatch.setattr(board,"device_id","MCUTOOL-000000000000")
     connect(client)
     args.update(options(board,0))
@@ -347,19 +343,50 @@ def test_desktop_update_waits_for_explicit_rtt_stop_and_disarm(bench):
     assert client.post(endpoint, headers=headers).json()["shutdown_requested"] and stopped == [True]
 
 
-def test_observer_can_switch_to_usb_without_changing_existing_power(bench):
-    """AI:Wi-Fi 和未申请操作权的 USB 观察者能结束观察，不能切电或关闭其他人在用的调试口。@param bench 模拟工具。@return 无。"""
+@pytest.mark.parametrize("spec", [{"kind":"http","address":"http://test","token":"fixture"}, {"kind":"usb","port":"TEST"}])
+def test_observer_can_disconnect_but_owner_must_disarm(bench, spec):
+    """AI:两种连接的旁观者均可离开，持权时必须先关闭调试口。@param bench 模拟工具。@param spec 连接方式。@return 无。"""
     client, board, _ = bench
     board.state["swd"].update(voltage_mv=3300, supply=True, target="PY32F030x8", ready=True, can_enable=False, revision=1)
-    assert client.post("/api/connect", json={"kind":"http", "address":"http://test", "token":"fixture"}).is_success
+    assert client.post("/api/connect", json=spec).is_success
+    assert client.post("/api/disconnect").is_success
+    assert client.post("/api/connect", json=spec).is_success
     assert client.post("/api/control/claim", json={}).is_success
     assert submit(client, "power.select", "power", {"source":"battery"})["error"]["code"] == "BUSY"
-    assert client.post("/api/control/release").is_success
-    assert client.post("/api/disconnect").is_success
-    assert client.post("/api/connect", json={"kind":"usb", "port":"TEST"}).is_success
-    assert client.post("/api/disconnect").is_success
-    connect(client)
     assert client.post("/api/disconnect").json()["error"]["code"] == "BUSY"
     assert client.post("/api/control/release").json()["error"]["code"] == "BUSY"
     assert board.state["swd"]["supply"] and board.state["swd"]["revision"] == 1
     assert not any(r["method"] in ("swd.configure", "power.select") for r in board.requests)
+
+
+def test_wifi_switch_is_independent_of_data_and_prevents_network_reconfiguration(bench, monkeypatch):
+    """AI:只有开关能力时允许 Wi-Fi 控制，禁止改网、烧录、RTT 及转用 USB。@param bench 隔离后台。@param monkeypatch 设备能力。@return 无。"""
+    client, board, target = bench
+    execute = board.execute
+
+    def control_only(method, params, controller):
+        """AI:模拟仅开放电气控制的设备。@param method 方法。@param params 参数。@param controller 操作者。@return 设备回复。"""
+        result = execute(method, params, controller)
+        if method == "device.info":
+            result["capabilities"] = ["swd.configure", "telemetry.read"]
+            result["swd"].pop("clocks_hz")
+        return result
+
+    monkeypatch.setattr(board, "execute", control_only)
+    assert client.post("/api/connect",json={"kind":"http","address":"http://test","token":"fixture"}).is_success
+    assert client.post("/api/control/claim",json={}).is_success
+    enable(client, board)
+    assert board.state["swd"]["voltage_mv"] == 3300
+    assert submit(client, "network.connect", "drop", {})["error"]["code"] == "BUSY"
+    assert submit(client, "network.configure", "ssid", {"ssid":"test","password":""})["error"]["code"] == "BUSY"
+    args = {**options(board, 1), "target":"PY32F030x8", "hz":1000000, "rtt":{"channel":1,"address":None}}
+    assert submit(client, "target.rtt", "listen", args)["error"]["code"] == "METHOD_NOT_FOUND"
+    assert submit(client, "target.flash", "flash", {**args, "sha256":"0"*64, "confirm_flash":True})["error"]["code"] == "METHOD_NOT_FOUND"
+    assert not target.calls
+    off = {**options(board, 1), "target":"", "voltage_mv":0, "supply":False, "wiring_confirmed":False,"confirm_5v":False}
+    assert submit(client, "swd.configure", "off", off)["state"] == "accepted"
+    wait_for(client, "/api/jobs/off", "state", {"succeeded"})
+    assert submit(client, "network.connect", "reconnect", {})["state"] == "accepted"
+    wait_for(client, "/api/jobs/reconnect", "state", {"succeeded"})
+    assert client.post("/api/disconnect").is_success
+    assert [r["params"]["voltage_mv"] for r in board.requests if r["method"]=="swd.configure"] == [3300,0]

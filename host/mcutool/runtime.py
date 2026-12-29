@@ -294,15 +294,15 @@ class Runtime:
         """AI:保护正在使用的调试口。@param leaving 仅结束当前通信或交还操作权。@return 无，可能影响调试时拒绝。"""
         if self.target.status["active"] or "swd" in self.active_jobs.values():
             raise ToolError("BUSY", "请等待烧录结束并停止 RTT 接收")
-        # AI:Wi-Fi 或未持有板端写权的连接不能关闭 J19，允许结束观察后再通过 USB 操作。
-        if leaving and (self.connection.get("kind") == "http" or not self.device_claimed):
+        # AI:只读旁观者可以结束通信。持有板端操作权时两种连接都要先关闭调试口。
+        if leaving and not self.device_claimed:
             return
         if self.connected and "swd.configure" in self.info.get("capabilities", []):
             swd = self.device_state.get("swd")
             if (not isinstance(swd, dict) or time.monotonic() - self.last_state_at > 3
                     or type(swd.get("voltage_mv")) is not int or swd["voltage_mv"] != 0
                     or swd.get("supply") is not False or swd.get("ready") is not False or swd.get("dap_active") is not False):
-                raise ToolError("BUSY", "请先在“烧录与 RTT”中关闭调试口和 J19 供电")
+                raise ToolError("BUSY", "请先在“烧录与 RTT”中关闭 SWIO 调试口和对外供电")
 
     def check_firmware_idle(self):
         """AI:保护已受理的写入和重连。@return 无，升级占用时拒绝更换设备或退出。"""
@@ -429,7 +429,8 @@ class Runtime:
                 raise ToolError("NOT_FOUND", "该按键操作已结束或不存在")
             if resource != "cancel" and resource in self.active_jobs.values():
                 raise ToolError("BUSY", "该功能仍有在途动作，未排队新操作")
-            if method in ("power.select", "charge.set", "charge.run", "outputs.run"):
+            if (method in ("power.select", "charge.set", "charge.run", "outputs.run")
+                    or (resource == "network" and self.connection["kind"] == "http")):
                 self.check_swd_idle()
             image = None
             if resource == "swd":
@@ -441,6 +442,7 @@ class Runtime:
                     self.device_state, self.last_state_at = board, time.monotonic()
             record = self.jobs.accept(request_id, fingerprint, {
                 "method": method, "params": {k: ("[已隐藏]" if k == "password" else v) for k, v in params.items()},
+                **({"transport": self.connection["kind"]} if resource == "swd" else {}),
                 "device_id": self.info["device_id"], "boot_id": self.info["boot_id"],
                 "actor": self.sessions[token]["name"], "actor_id": self.sessions[token]["id"], "action_id": None})
             self.active_jobs[request_id] = resource

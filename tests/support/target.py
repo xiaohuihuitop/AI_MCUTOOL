@@ -103,6 +103,7 @@ class A34(TestDevice):
         """AI:调试口默认关闭，独立修订号从零开始。@return 无。"""
         super().__init__()
         self.device_id = "MCUTOOL-ABCDEF123456"
+        self.dap_link, self.dap_step = "", 0
         self.state["measurement"] = {"ina228_ready": True, "ads1115_ready": True, "hardware_accuracy_verified": False}
         self.state["swd"] = {"voltage_mv": 0, "supply": False, "ready": False, "target": "",
                              "dap_active": False, "can_enable": True, "revision": 0}
@@ -113,16 +114,35 @@ class A34(TestDevice):
             info = super().execute(method, params, controller)
             info["hardware_revision"] = "A3.4"
             info["measurement"] = {"sample_rate_hz": 10, "battery_sensor": "INA228", "shunt_ohms": 0.02}
-            info["capabilities"].extend(["swd.configure", "cmsis-dap.v2"])
+            info["capabilities"].extend(["swd.configure", "cmsis-dap.v2", "swd.dap"])
             info["swd"] = {"serial": "ABCDEF123456", "clocks_hz": [100000, 1000000],
                            "levels_mv": [1800, 3300, 5000], "vcc_supported": True}
             return info
         if method == "swd.configure":
             swd = self.state["swd"]
+            assert not swd["dap_active"]
+            self.state["revision"] += 1
             enabled = params["voltage_mv"] != 0
             swd.update(voltage_mv=params["voltage_mv"], supply=params["supply"], target=params["target"], revision=swd["revision"]+1,
                        ready=enabled, can_enable=not enabled)
             return swd
+        if method == "swd.dap":
+            swd = self.state["swd"]
+            assert self.owner == controller and swd["ready"]
+            assert params["device_id"] == self.device_id and params["swd_revision"] == swd["revision"]
+            if params["op"] == "open":
+                assert not swd["dap_active"] and not params["frames"]
+                self.dap_link, self.dap_step = params["link"], 0
+                swd["dap_active"] = True
+            assert swd["dap_active"] and params["link"] == self.dap_link and params["step"] == self.dap_step
+            self.dap_step += 1
+            if params["op"] == "close":
+                assert not params["frames"]
+                swd["dap_active"] = False
+            if params["op"] == "transfer":
+                assert params["frames"] == ["00f0"]
+                return {**params, "frames":["000101"]}
+            return params
         return super().execute(method, params, controller)
 
 

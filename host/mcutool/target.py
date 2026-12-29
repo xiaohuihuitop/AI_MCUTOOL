@@ -14,17 +14,16 @@ from .target_rtt import RttReader
 
 
 def swd_state(info: dict, board: dict, connection: dict) -> dict:
-    """AI:核实同一块板的 USB 调试能力。@param info 握手身份。@param board 最新状态。@param connection 工具连接。@return 已核对的调试口状态。"""
-    if connection.get("kind") != "usb":
-        raise ToolError("INVALID_CONNECTION", "请通过 USB 连接工具板，Wi-Fi 不承载 SWD")
-    if (info.get("hardware_revision") != "A3.4" or "swd.configure" not in info["capabilities"]
-            or "cmsis-dap.v2" not in info["capabilities"]):
-        raise ToolError("METHOD_NOT_FOUND", "当前工具板未提供 A3.4 USB 调试能力")
+    """AI:两种连接共用电平、供电与身份条件。@param info 握手身份。@param board 最新状态。@param connection 工具连接。@return 已核对的调试口状态。"""
+    if connection.get("kind") not in ("usb", "http"):
+        raise ToolError("INVALID_CONNECTION", "请通过 USB 或 Wi-Fi 连接工具板")
+    if info.get("hardware_revision") != "A3.4" or "swd.configure" not in info["capabilities"]:
+        raise ToolError("METHOD_NOT_FOUND", "当前工具板未提供 SWIO 调试口控制")
     config = info.get("swd")
     state = board.get("swd")
     if (not isinstance(config, dict) or not isinstance(config.get("serial"), str)
             or not re.fullmatch("[0-9A-F]{12}", config["serial"]) or info["device_id"] != "MCUTOOL-" + config["serial"]
-            or not isinstance(config.get("levels_mv"), list) or not isinstance(config.get("clocks_hz"), list)
+            or not isinstance(config.get("levels_mv"), list)
             or board.get("device_id") != info["device_id"] or board.get("boot_id") != info["boot_id"]
             or not isinstance(state, dict) or type(state.get("revision")) is not int
             or not 0 <= state["revision"] <= 0xffffffff
@@ -68,7 +67,7 @@ class Target:
             except ToolError:
                 raise
             except Exception as exc:
-                raise ToolError("PROBE_SETUP", f"调试运行库或芯片包加载失败（{type(exc).__name__}），请检查安装文件") from exc
+                raise ToolError("PROBE_SETUP", "调试运行库或芯片包加载失败，请检查安装文件和芯片包版本") from exc
 
     async def prepare(self, token: str, target: str, filename: str, raw: bytes) -> dict:
         """AI:会话内预览同一份不可变镜像。@param token 会话。@param target 型号。@param filename 文件名。@param raw 原始内容。@return 镜像摘要。"""
@@ -88,6 +87,9 @@ class Target:
         if (params["device_id"] != info["device_id"] or params["boot_id"] != info["boot_id"]
                 or params["swd_revision"] != state["revision"]):
             raise ToolError("STALE_STATE", "工具板、启动或调试口状态已变化，请重新确认")
+        wireless = runtime.connection["kind"] == "http"
+        if wireless and "network" in runtime.active_jobs.values():
+            raise ToolError("BUSY", "Wi-Fi 正在切换网络，请等待连接稳定后再操作")
         if (self.status["active"] or state["dap_active"] or "power" in runtime.active_jobs.values()
                 or board.get("power_switching") or board.get("charge_cycle_id") or board.get("output_sequence_id")):
             raise ToolError("BUSY", "调试口或供电时序正在使用，请先结束当前操作")
@@ -102,8 +104,13 @@ class Target:
                 if voltage not in config["levels_mv"] or (params["supply"] and config.get("vcc_supported") is not True):
                     raise ToolError("INVALID_SWD", "工具板未开放所选调试电平或 VCC 输出")
                 if params["supply"] and (board.get("power") != "off" or board.get("charge") is not False):
-                    raise ToolError("POWER_CONFLICT", "J19 供电前必须关闭主供电和充电通路，断开目标其他电源")
+                    raise ToolError("POWER_CONFLICT", "使用调试口供电前，请关闭主供电和充电通路，断开目标的其他电源")
             return None
+        # AI:配置调试口只需要设备控制通道，读写目标必须明确支持本次连接的数据通道。
+        if wireless and "swd.dap" not in info["capabilities"]:
+            raise ToolError("METHOD_NOT_FOUND", "工具板支持 Wi-Fi 控制调试口，未提供无线烧录和 RTT")
+        if not wireless and "cmsis-dap.v2" not in info["capabilities"]:
+            raise ToolError("METHOD_NOT_FOUND", "工具板未提供 USB 烧录和 RTT")
         if not state["ready"] or state["can_enable"] or not state["voltage_mv"] or state["voltage_mv"] not in config["levels_mv"]:
             raise ToolError("SWD_DISABLED", "请先确认调试电平和供电方式，启用调试口")
         if self.checking.locked():
@@ -112,8 +119,8 @@ class Target:
             raise ToolError("STALE_STATE", "已启用的调试口与所选型号不一致，请关闭后重新核对")
         if state["supply"] and (config.get("vcc_supported") is not True or board.get("power") != "off"
                                 or board.get("charge") is not False):
-            raise ToolError("POWER_CONFLICT", "J19 与其他供电状态冲突，请先检查实际接线")
-        if params["hz"] not in config["clocks_hz"]:
+            raise ToolError("POWER_CONFLICT", "调试口与其他供电状态冲突，请先检查实际接线")
+        if not isinstance(config.get("clocks_hz"), list) or params["hz"] not in config["clocks_hz"]:
             raise ToolError("INVALID_CLOCK", "工具板未声明所选时钟档位")
         if runtime.test_mode and not self.probe_factory:
             raise ToolError("TEST_DEVICE_REFUSED", "测试后台不能打开物理调试接口")
@@ -132,7 +139,8 @@ class Target:
         port = self.runtime.device_state["swd"]
         self.status = {"stage": "connecting", "active": True, "percent": 0, "received": 0,
                        "request_id": record["request_id"], "device_id": record["device_id"], "boot_id": record["boot_id"],
-                       "voltage_mv": port["voltage_mv"], "supply": port["supply"],
+                       "voltage_mv": port["voltage_mv"], "supply": port["supply"], "transport": record["transport"],
+                       "actor": record["actor"],
                        "target": params["target"], "hz": params["hz"], "rtt": params["rtt"],
                        "swd_revision": params["swd_revision"], "after": self.history.sequence, "next": self.history.sequence,
                        "image": image.summary() if image else None, "started_at": time.time()}
@@ -174,11 +182,40 @@ class Target:
         if self.lost:
             raise ToolError("TARGET_LINK_LOST", "调试连接已中断，请核对目标状态，未自动重试")
 
-    def _open(self, stack, params, serial):
-        """AI:工作线程内按需加载调试库。@param stack 连接清理上下文。@param params 任务参数。@param serial 完整板号。@return 目标连接。"""
+    async def _wifi_request(self, packet: dict) -> dict:
+        """AI:仅经当前设备的持权连接传送一批调试包。@param packet 会话、次序与帧。@return 已核对身份的整批响应。"""
+        runtime, status = self.runtime, self.status
+        async with runtime.connection_lock:
+            self._require_link()
+            if (not runtime.connected or not runtime.device_claimed or runtime.connection.get("kind") != "http"
+                    or runtime.info["device_id"] != status["device_id"] or runtime.info["boot_id"] != status["boot_id"]):
+                raise ToolError("TARGET_LINK_LOST", "无线连接或设备操作权已变化，未继续调试")
+            identity = {"device_id":status["device_id"], "swd_revision":status["swd_revision"]}
+            reply = await runtime._rpc("swd.dap", {**packet, **identity}, mutation=True)
+            if (reply.get("device_id") != identity["device_id"] or type(reply.get("swd_revision")) is not int
+                    or reply["swd_revision"] != identity["swd_revision"]):
+                raise ToolError("STALE_STATE", "板号或调试口状态已变化，未继续调试")
+            return reply
+
+    def _open(self, stack, params, serial, loop):
+        """AI:在探针线程使用本次明确选择的连接。@param stack 清理上下文。@param params 任务参数。@param serial 完整板号。@param loop 后台事件循环。@return 目标连接。"""
         from .target_probe import open_probe
         factory = self.probe_factory if self.runtime.test_mode else open_probe
         self._require_link()
+        if self.status["transport"] == "http":
+            from .target_wifi import WifiDap
+
+            def exchange(packet):
+                """AI:把请求交给原有鉴权与通信锁，不复制访问令牌。@param packet 单批数据。@return 设备回复。"""
+                future = asyncio.run_coroutine_threadsafe(self._wifi_request(packet), loop)
+                try:
+                    # AI:最多等待前一条设备请求和本次请求，各 8 秒，另留调度余量。
+                    return future.result(timeout=18)
+                except TimeoutError as exc:
+                    future.cancel()
+                    raise ToolError("TARGET_LINK_LOST", "无线调试超时，请核对设备状态，未重发操作") from exc
+
+            return stack.enter_context(factory(profile_for(params["target"]), serial, params["hz"], wifi=WifiDap(serial, exchange)))
         return stack.enter_context(factory(profile_for(params["target"]), serial, params["hz"]))
 
     def _program(self, session, image, loop):
@@ -224,7 +261,7 @@ class Target:
 
                 stack = ExitStack()
                 try:
-                    session = await call(self._open, stack, params, serial)
+                    session = await call(self._open, stack, params, serial, loop)
                     if image:
                         result = await call(self._program, session, image, loop)
                         self._require_link()
@@ -235,7 +272,7 @@ class Target:
                         status.update(stage="locating", percent=0)
                         reader = await call(RttReader, session.target, profile_for(params["target"]), rtt["channel"], rtt["address"])
                         self._require_link()
-                        status.update(address=reader.address, stage="listening")
+                        status.update(address=reader.address, stage="listening", listening_at=time.time())
                         if not completed:
                             finish({"address": reader.address, "channel": rtt["channel"]})
                         runtime._event("rtt_started", "RTT 接收已开始", request_id=rid, channel=rtt["channel"])
@@ -258,7 +295,7 @@ class Target:
         except Exception as exc:
             stage = status["stage"]
             error = exc if isinstance(exc, ToolError) else ToolError(
-                "PROBE_ERROR", f"调试接口操作中断（{type(exc).__name__}），请检查接线、芯片包和探针占用")
+                "PROBE_ERROR", "调试通信中断，请核对连接、目标供电、芯片包和探针占用")
             unknown = (not completed and stage in ("halting", "writing", "verifying", "starting")
                        and error.code not in ("TARGET_HALT", "VERIFY_FAILED", "TARGET_START"))
             state = "unknown" if unknown else "failed"
