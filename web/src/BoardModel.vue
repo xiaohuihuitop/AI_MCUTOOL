@@ -30,7 +30,10 @@ const direction = computed(() => {
   return Math.sign(i.value)
 })
 // AI:元件面坐标取自交付 PCB 布局及 Issue #7 的俯视预览。图中不显示器件位号。
-const keys = [57,83,109,135,161]
+const a34 = computed(() => props.snapshot?.device.hardware_revision === 'A3.4')
+const keys = computed(() => a34.value ? [66,100,134,167,201] : [57,83,109,135,161])
+const inputs = computed(() => a34.value ? [235,269,303,336] : [203,236,269,302])
+const debugPort = computed(() => confirmed.value?.swd)
 const bottom = [{x:125,name:'可调电源'},{x:203,name:'真实电池'},{x:284,name:'产品供电'},
                 {x:353,name:'产品充电'},{x:427,name:'充电器 5V'}]
 const routes = computed(() => {
@@ -56,16 +59,26 @@ const routes = computed(() => {
         <rect x="86" y="32" width="396.5" height="349.3" rx="7" fill="#204f48" stroke="#153b36"/>
         <g fill="#455e54" stroke="#728c79" aria-hidden="true">
           <rect v-for="y in keys" :key="y" x="406" :y="y-5" width="20" height="10" rx="2"/>
-          <rect v-for="y in [205,238,271,304]" :key="y" x="373" :y="y-4" width="13" height="8" rx="1"/>
+          <rect v-for="y in inputs" :key="y" x="373" :y="a34 ? y-4 : y-2" width="13" height="8" rx="1"/>
           <rect x="273" y="277" width="23" height="12" rx="2"/><rect x="276" y="318" width="17" height="9" rx="1"/>
         </g>
         <rect x="126" y="48" width="84" height="74" rx="4" fill="#a4b4a9" stroke="#d3ddd1"/>
         <rect x="134" y="54" width="68" height="14" rx="2" fill="#5e796a"/>
         <text x="168" y="98" text-anchor="middle" class="chip-name">ESP32-S3</text>
         <text x="176" y="264" class="board-name">MCU TOOL</text>
-        <g v-for="(name,k) in ['USB-C','DC 5V']" :key="name" :transform="`translate(0,${[192,263][k]})`">
+        <g v-for="(name,k) in (a34?['USB-C']:['USB-C','DC 5V'])" :key="name" :transform="`translate(0,${[192,263][k]})`">
           <rect x="84" y="-9" :width="k ? 70 : 46" height="18" rx="2" fill="#b2c4bb" stroke="#dce7df"/>
           <text x="76" y="5" text-anchor="end">{{name}}</text>
+        </g>
+        <g v-if="a34" class="debug-pins">
+          <g v-for="(pin,i) in [{x:248,n:5,label:'J19'},{x:280,n:3,label:'J18'}]" :key="pin.label">
+            <text :x="pin.x" y="50" text-anchor="middle">{{pin.label}}</text>
+            <rect :x="pin.x-6" :y="86-5*pin.n" width="12" :height="10*pin.n" fill="#1d302c" stroke="#c2a671"/>
+            <rect v-for="j in pin.n" :key="j" :x="pin.x-2.6" :y="78.4-5*pin.n+10*j" width="5.2" height="5.2" :rx="j===1?0:2.6" fill="#e7c58a"/>
+            <text :x="pin.x" y="128" text-anchor="middle">{{i?'UART':'SWD'}}</text>
+          </g>
+          <text x="305" y="80">{{!debugPort?'状态未更新':debugPort.voltage_mv?'已选 '+debugPort.voltage_mv/1000+' V':'调试口关闭'}}</text>
+          <text v-if="debugPort" x="305" y="99">{{debugPort.supply?'VCC 输出开启':'VCC 输出关闭'}}</text>
         </g>
         <g v-for="(y,k) in keys" :key="y" :transform="`translate(0,${y})`" :data-key="k+1"
            :data-contact="keyMask===null?'unknown':(keyMask & (1<<k))?'closed':'open'">
@@ -76,15 +89,16 @@ const routes = computed(() => {
           <circle cx="526" r="2.6" class="contact"/><circle cx="554" r="2.6" class="contact"/>
           <text x="582" y="5">KEY{{ k+1 }}</text>
         </g>
-        <g v-for="(y,k) in [203,236,269,302]" :key="y" :transform="`translate(0,${y})`">
+        <g v-for="(y,k) in inputs" :key="y" :transform="`translate(0,${y})`">
           <use href="#board-terminal" transform="translate(464 0) rotate(90)"/>
           <path d="M471 0H518" class="lead"/><text x="526" y="5">电压 {{ k+1 }}</text>
         </g>
-        <g transform="translate(472 358)"><rect x="-5" y="-10" width="10" height="20" fill="#2b423c" stroke="#d1bb8f"/>
+        <g v-if="!a34" transform="translate(472 358)"><rect x="-5" y="-10" width="10" height="20" fill="#2b423c" stroke="#d1bb8f"/>
           <circle v-for="y in [-5,0,5]" :key="y" :cy="y" r="1.5" fill="#e7ce9b"/>
           <path d="M6 0H46" class="lead"/><text x="54" y="5">目标串口</text></g>
         <g v-for="p in bottom" :key="p.name" :transform="`translate(${p.x} 362)`">
-          <use href="#board-terminal"/><path d="M0 7V29" class="lead"/><text y="47" text-anchor="middle">{{p.name}}</text>
+          <rect v-if="a34 && p.x===427" x="-17" y="-6" width="34" height="21" rx="3" fill="#b2c4bb" stroke="#dce7df"/>
+          <use v-else href="#board-terminal"/><path d="M0 7V29" class="lead"/><text y="47" text-anchor="middle">{{p.name}}</text>
         </g>
         <g v-for="route in routes" :key="route.id" :data-route="route.id" :data-state="!route.known?'unknown':route.active?'on':'off'">
           <path :d="route.d" class="route"/>
@@ -96,6 +110,7 @@ const routes = computed(() => {
         <circle cx="507" cy="474" r="3" fill="#207e68"/><text x="518" y="486">电池口</text>
       </svg>
     </div>
+    <p v-if="a34" class="hint">A3.4 · 左侧 J2 为工具供电和 USB 通信，右下 J12 为独立充电输入。J19 从上到下为 VCC、DIO、CLK、RST、GND。调试电平为设置值。</p>
   </section>
 </template>
 
@@ -105,6 +120,7 @@ const routes = computed(() => {
 svg{display:block;width:100%;max-width:760px;min-width:440px;margin:auto}
 text{font-family:inherit;font-size:14px;fill:#264a4b}
 .chip-name{font-size:12px}.board-name{font-size:20px;font-weight:650;fill:#bbd2c2}
+.debug-pins text{font-size:12px;fill:#eff9f5}
 path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .lead,.blade,.contact{stroke:#758b88;stroke-width:1.6}.blade{stroke-width:2.7}.contact{fill:#fff}
 [data-contact=closed] :is(.lead,.blade,.contact){stroke:#14785c;stroke-width:2.5}

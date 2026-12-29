@@ -1,6 +1,14 @@
 export type Sample = {channel: string; value: number | null; nominal: number | null; unit: string; quality: string; t_us: number; boot_id: string; device_id: string; cursor: number; seq?: number; stale?: boolean; age_ms?: number; break_before?: boolean}
 export type Job = {request_id: string; method: string; state: string; action_id: number | null; actor: string; error: {message: string} | null; created_at: number; result: Record<string, unknown> | null}
+export type ImageInfo = {target:string; filename:string; size:number; sha256:string; start:number; end:number; segments:number}
+export type RttOptions = {channel:number; address:number|null}
+export type TargetStatus = {
+  active:boolean; stage:string; request_id?:string; device_id?:string; boot_id?:string; target?:string; hz?:number
+  after?:number; next?:number; percent?:number; received?:number; image?:ImageInfo; rtt?:RttOptions; address?:number
+  flash?:{verified_bytes:number; core_state:string; elapsed_ms:number}; error?:{message:string}; failed_at?:string
+}
 export type Snapshot = {
+  target?: TargetStatus;
   firmware_update?: {phase:string; target?:{device_id:string;boot_id:string;firmware_version:string};
     version?:string; cached_version?:string; new_boot_id?:string; received?:number; total?:number; message?:string};
   instance_id: string; connected: boolean; test_mode: boolean;
@@ -24,13 +32,25 @@ export function setSession(id: string) { sessionId = id }
 export function getSession() { return sessionId }
 /** AI:访问同源后台，失败保留明确说明。@param path 接口路径。@param method HTTP方法。@param body 参数。@param keepalive 页面离开时是否继续发送。@returns JSON结果。 */
 export async function api<T = any>(path: string, method = 'GET', body?: unknown, keepalive = false): Promise<T> {
-  const response = await fetch(path, {method, keepalive, headers: {'Authorization': `Bearer ${token}`, 'X-Session-ID': sessionId, 'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)})
+  const file = body instanceof Blob
+  const response = await fetch(path, {method, keepalive, headers: {'Authorization': `Bearer ${token}`, 'X-Session-ID': sessionId,
+    'Content-Type': file ? 'application/octet-stream' : 'application/json'}, body: file ? body : body === undefined ? undefined : JSON.stringify(body)})
   const data = await response.json()
   if (!response.ok) {
     const message = data.error?.message ?? (Array.isArray(data.detail) ? data.detail.map((x: any) => x.msg).join('；') : '请求未完成，请检查输入和连接状态')
     throw new Error(message)
   }
   return data as T
+}
+
+/** AI:仅导出终端当前可见文本。@param content 快照，保留原有换行。@returns 已保存或取消。 */
+export async function saveRtt(content: string): Promise<boolean> {
+  const filename = `MCUTOOL-RTT-${new Date().toISOString().replace(/[:.]/g,'-')}.txt`
+  if (isDesktop) return desktopCommand<boolean>('desktop_save_rtt', {filename, content})
+  const url = URL.createObjectURL(new Blob([content], {type:'text/plain;charset=utf-8'}))
+  const link = document.createElement('a'); link.href = url; link.download = filename; link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return true
 }
 /** AI:下载原始记录文件。@param record 记录目录。@param filename 文件名。@returns 完成或抛错。 */
 export async function download(record: string, filename: string) {

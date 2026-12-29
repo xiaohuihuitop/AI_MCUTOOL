@@ -123,6 +123,15 @@ async fn desktop_save_waveform(app: AppHandle, filename: String, content: String
 }
 
 #[tauri::command]
+/// AI:保存终端当前日志。@param app 桌面实例。@param filename 默认文件名。@param content 文本快照。@return 成功、取消或错误说明。
+async fn desktop_save_rtt(app: AppHandle, filename: String, content: String) -> Result<bool, String> {
+    if !filename.starts_with("MCUTOOL-RTT-") || !filename.ends_with(".txt") || filename.contains(['/', '\\', '\0', ':']) || content.len() > 1024 * 1024 {
+        return Err("日志内容或名称不合法".into());
+    }
+    save_text(&app, &filename, content, "RTT 日志", "txt", "RTT 日志").await
+}
+
+#[tauri::command]
 /// AI:仅通过用户选择的保存路径导出按键脚本。@param app 桌面实例。@param content 脚本 JSON。@return 保存成功为 true，取消为 false。
 async fn desktop_save_key_scripts(app: AppHandle, content: String) -> Result<bool, String> {
     if content.len() > 1024 * 1024 || serde_json::from_str::<Value>(&content).is_err() {
@@ -194,9 +203,11 @@ fn main() {
             }
         }))
         .manage(DesktopState { backend: Mutex::new(None), error: Mutex::new(config_error.clone()), exit_pending: AtomicBool::new(false), checking_update: AtomicBool::new(false), update_status: Mutex::new(updates::Status::Idle), exiting: AtomicBool::new(false), settings })
-        .invoke_handler(tauri::generate_handler![desktop_context, desktop_start_status, desktop_exit, desktop_stop, desktop_export, desktop_save_recording, desktop_save_waveform, desktop_save_key_scripts, updates::desktop_update_status, updates::desktop_prepare_update, updates::desktop_download_full_update, updates::desktop_install_update])
+        .invoke_handler(tauri::generate_handler![desktop_context, desktop_start_status, desktop_exit, desktop_stop, desktop_export, desktop_save_recording, desktop_save_waveform, desktop_save_rtt, desktop_save_key_scripts, updates::desktop_update_status, updates::desktop_prepare_update, updates::desktop_download_full_update, updates::desktop_install_update])
         .setup(move |app| {
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                // AI:让 WebView2 将用户拖入的固件作为网页文件交付，后台不接受本地文件路径。
+                .disable_drag_drop_handler()
                 .title("MCU TOOL · 设备工作台").inner_size(1280.0, 900.0).min_inner_size(920.0, 680.0)
                 .visible(!hidden).center()
                 .on_navigation(move |url| url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") ||

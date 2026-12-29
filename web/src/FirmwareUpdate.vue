@@ -7,7 +7,7 @@ const update = computed(() => props.state?.firmware_update)
 const board = computed(() => props.state?.device)
 const error = ref(''), deferred = ref(false), submitting = ref(false)
 const confirmation = ref<{device_id:string; boot_id:string; version:string} | null>(null)
-const deviceKey = computed(() => props.live && props.state?.connected && !props.state.test_mode
+const deviceKey = computed(() => props.live && props.state?.connected && !props.state.test_mode && board.value?.hardware_revision !== 'A3.4'
   ? JSON.stringify([board.value?.device_id, board.value?.boot_id]) : '')
 const relevant = computed(() => !!update.value?.target && board.value?.device_id === update.value.target.device_id &&
   (board.value?.boot_id === update.value.target.boot_id || board.value?.boot_id === update.value.new_boot_id ||
