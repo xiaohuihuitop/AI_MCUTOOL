@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { AlertTriangle, Check, CheckCircle2, CircleHelp, Cpu, FileCode2, HardDriveDownload, LoaderCircle, Play, PlugZap, Power, RefreshCw, Square, UploadCloud, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, CheckCircle2, Cpu, FileCode2, HardDriveDownload, LoaderCircle, Play, PlugZap, RefreshCw, Square, UploadCloud, X } from 'lucide-vue-next'
 import RttConsole from './RttConsole.vue'
+import { clock, currentPort, currentTask, liveTask, stageText, supportsSwio, transportName, volts } from './swio'
 import { api, type ImageInfo, type Job, type Snapshot } from './api'
 
 type Profile = {name:string; flash_kib:number; ram_kib:number; pack:string; installed:boolean; levels_mv:number[]}
@@ -10,7 +11,7 @@ type Action = 'enable'|'disable'|'flash'|'rtt'
 const props = defineProps<{ state:Snapshot|null; live:boolean; canWrite:boolean; visible:boolean }>()
 const catalog = ref<Catalog>(), fileInput = ref<HTMLInputElement>(), dialog = ref<HTMLDialogElement>()
 const checking = ref(false), environment = ref('')
-const target = ref(''), hz = ref(1000000), voltage = ref(0), supply = ref(false)
+const target = ref(''), draftTarget = ref(''), hz = ref(1000000), voltage = ref(0), supply = ref(false)
 const image = ref<ImageInfo>(), reading = ref(false), dragging = ref(false), afterFlash = ref(false)
 const channel = ref(0), manual = ref(false), address = ref(''), checked = ref(false)
 const modal = ref<Action|null>(null), sending = ref(false), pending = ref(''), error = ref(''), fileError = ref('')
@@ -18,19 +19,15 @@ let upload = 0, confirmationKey = ''
 const profile = computed(() => catalog.value?.profiles.find(row => row.name === target.value))
 const device = computed(() => props.state?.device)
 const board = computed(() => props.state?.device_state)
-const swd = computed(() => board.value?.swd)
-const usb = computed(() => props.state?.connection?.kind === 'usb')
-const supported = computed(() => device.value?.hardware_revision === 'A3.4' &&
-  device.value.capabilities?.includes('swd.configure') && device.value.capabilities?.includes('cmsis-dap.v2'))
-const armed = computed(() => Boolean(props.state?.connected && supported.value && (swd.value?.voltage_mv || swd.value?.supply)))
-const portKnown = computed(() => props.live && props.state?.connected && supported.value &&
-  !props.state.device_state_stale && board.value?.device_id === device.value?.device_id &&
-  board.value?.boot_id === device.value?.boot_id && swd.value && Number.isInteger(swd.value.revision) &&
-  typeof swd.value.supply === 'boolean' && Number.isInteger(swd.value.voltage_mv))
-const task = computed(() => {
-  const t = props.state?.target
-  return t?.request_id && t.device_id === device.value?.device_id && t.boot_id === device.value?.boot_id ? t : undefined
-})
+const swd = computed(() => currentPort(props.state, props.live))
+const supported = computed(() => supportsSwio(props.state))
+const armed = computed(() => Boolean(swd.value?.voltage_mv || swd.value?.supply))
+const link = computed(() => props.state?.connection?.kind)
+const wireless = computed(() => link.value === 'http')
+const transport = computed(() => transportName(link.value))
+const dataSupported = computed(() => supported.value && device.value?.capabilities.includes(wireless.value ? 'swd.dap' : 'cmsis-dap.v2'))
+const task = computed(() => currentTask(props.state))
+const taskLive = computed(() => liveTask(props.state, props.live))
 const active = computed(() => Boolean(task.value?.active))
 // AI:同名程序重新编译后内容可能改变，只有摘要和目标都一致时才展示绿色校验结果。
 const sameImage = computed(() => !!image.value && image.value.target === task.value?.target &&
@@ -38,45 +35,54 @@ const sameImage = computed(() => !!image.value && image.value.target === task.va
 const busy = computed(() => sending.value || !!pending.value || reading.value || checking.value)
 const portLocked = computed(() => active.value || busy.value || swd.value?.dap_active)
 const voltageOptions = [1800,3300,5000]
-const levels = computed(() => voltageOptions.filter(value => profile.value?.levels_mv.includes(value) &&
-  (!supported.value || device.value?.swd?.levels_mv?.includes(value))))
+const draftProfile = computed(() => catalog.value?.profiles.find(row => row.name === draftTarget.value))
+const levels = computed(() => voltageOptions.filter(value => draftProfile.value?.levels_mv.includes(value) &&
+  Array.isArray(device.value?.swd?.levels_mv) && device.value.swd.levels_mv.includes(value)))
 const clocks = computed(() => catalog.value?.clocks_hz.filter(value => !supported.value ||
-  device.value?.swd?.clocks_hz?.includes(value)) ?? [])
+  (Array.isArray(device.value?.swd?.clocks_hz) && device.value.swd.clocks_hz.includes(value))) ?? [])
 const powerConflict = computed(() => supply.value && (board.value?.power !== 'off' || board.value?.charge !== false))
 const access = computed(() => {
-  if (!props.live || !props.state?.connected) return '可先选型号和程序。使用调试口时，请通过 USB 连接 A3.4 工具板。'
-  if (!supported.value) return '当前工具板未提供 SWD 功能。可离线检查程序，原有测量和控制可继续使用。'
-  if (!usb.value) return '请通过 USB 连接这块工具板，Wi-Fi 不承载 SWD。'
-  if (!portKnown.value) return '调试口状态未更新，请核对连接。'
-  if (!props.canWrite) return '当前仅观察。操作调试口前请先取得操作权。'
-  if (!active.value && swd.value.dap_active) return '调试接口由其他程序占用，请先退出调试会话。'
-  if (board.value?.power_switching || board.value?.output_sequence_id || board.value?.charge_cycle_id) return '请先结束正在运行的供电时序。'
+  if (!props.state?.connected) return '支持 USB 或 Wi-Fi 连接，可离线检查程序。'
+  if (!supported.value) return '当前工具板未提供 SWIO，可离线检查程序。'
+  if (!swd.value) return '状态未更新，请核对连接。'
+  if (!props.canWrite) return '取得操作权后可控制调试口。'
+  if (!active.value && swd.value.dap_active) return '调试口正由其他程序使用。'
+  if (wireless.value && props.state.jobs.some(j=>j.method.startsWith('network.') && ['accepted','running'].includes(j.state))) return '请等待 Wi-Fi 连接稳定。'
+  if (board.value?.power_switching || board.value?.output_sequence_id || board.value?.charge_cycle_id) return '请先结束供电时序。'
   return ''
 })
-const canEnable = computed(() => !access.value && !portLocked.value && !!profile.value && !armed.value &&
-  levels.value.includes(voltage.value) && swd.value?.can_enable && !powerConflict.value &&
-  (!supply.value || device.value?.swd?.vcc_supported))
-const canDisable = computed(() => usb.value && portKnown.value && props.canWrite && armed.value && !portLocked.value)
-const ready = computed(() => !access.value && !portLocked.value && armed.value && swd.value?.ready &&
-  swd.value?.target === target.value && profile.value?.installed && clocks.value.includes(hz.value))
+const portLabel = computed(() => {
+  if (!props.state?.connected) return '未连接'
+  if (!supported.value) return '不支持'
+  if (!swd.value) return '状态未更新'
+  if (swd.value.dap_active && !active.value) return '已占用'
+  if (armed.value) return swd.value.ready ? '已开启' : '未就绪'
+  return swd.value.can_enable ? '已关闭' : '放电中'
+})
+const portInfo = computed(() => {
+  if (!swd.value || !armed.value) return access.value || (swd.value?.can_enable ? '开启时选择供电方式和调试电平。' : '请等待调试口放电完成。')
+  return [transport.value, volts(swd.value.voltage_mv), swd.value.supply ? '调试口供电' : '目标自供电'].join(' · ')
+})
+const canOpen = computed(() => !access.value && !portLocked.value && !!catalog.value && !armed.value && swd.value?.can_enable && !swd.value.ready)
+const canEnable = computed(() => canOpen.value && !!draftProfile.value && levels.value.includes(voltage.value) &&
+  !powerConflict.value && (!supply.value || device.value?.swd?.vcc_supported === true))
+const canDisable = computed(() => !access.value && armed.value && !portLocked.value)
+const ready = computed(() => !access.value && dataSupported.value && !portLocked.value && armed.value && swd.value?.ready &&
+  swd.value.target === target.value && profile.value?.installed && clocks.value.includes(hz.value))
 const addressValue = computed(() => manual.value ? Number(address.value) : null)
 const validRtt = computed(() => !manual.value || (/^0x[0-9a-f]{8}$/i.test(address.value) && addressValue.value! % 4 === 0 &&
   addressValue.value! >= 0x20000000 && addressValue.value! + 24 * (2 + channel.value) <= 0x20000000 + (profile.value?.ram_kib ?? 0) * 1024))
 const canFlash = computed(() => ready.value && image.value?.target === target.value && (!afterFlash.value || validRtt.value))
-const contextKey = computed(() => [props.state?.instance_id,device.value?.device_id,device.value?.boot_id,swd.value?.revision].join('/'))
-const stageText: Record<string,string> = {connecting:'连接目标',halting:'复位并暂停',writing:'擦除与写入',verifying:'回读校验',
-  starting:'复位运行',locating:'查找 RTT 控制块',listening:'正在接收 RTT',stopping:'正在停止接收',stopped:'接收已停止',done:'烧录完成',failed:'操作失败',unknown:'结果未知'}
+// AI:确认的依据包括实际回读的供电、目标和操作权。即使板端漏更新修订号，也要撤销旧弹窗。
+const contextKey = computed(() => JSON.stringify([props.state?.instance_id, props.state?.connected, link.value,
+  device.value?.device_id, device.value?.boot_id, props.state?.control.revision, props.canWrite, swd.value?.revision,
+  swd.value?.voltage_mv, swd.value?.supply, swd.value?.target, swd.value?.ready, swd.value?.can_enable, swd.value?.dap_active]))
 const stage = computed(() => task.value?.stage ?? 'idle')
-const title = computed(() => modal.value === 'flash' ? '确认在线烧录' : modal.value === 'disable' ? '关闭调试口' : '启用调试口')
-const wiring = computed(() => supply.value ? '由 J19 供电，请断开目标板的其他电源。负载预算 100 mA，无 100 mA 限流保护。' : '目标自供电，J19 的 VCC 悬空，调试地与目标板共地。')
-const confirmVoltage = computed(() => modal.value === 'enable' && voltage.value !== 3300)
+const title = computed(() => modal.value === 'flash' ? '确认在线烧录' : modal.value === 'disable' ? '关闭 SWIO 调试口' : '开启 SWIO 调试口')
+const confirmVoltage = computed(() => modal.value === 'enable' && (voltage.value === 1800 || voltage.value === 5000))
 
 /** AI:显示固定宽度的 32 位地址。@param n 地址。@returns 十六进制文本。 */
 function hex(n:number) { return '0x'+n.toString(16).toUpperCase().padStart(8,'0') }
-/** AI:时钟仅表示主机请求上限。@param n 频率。@returns 带单位文本。 */
-function clock(n:number) { return n < 1000000 ? (n/1000)+' kHz' : (n/1000000)+' MHz' }
-/** AI:按明确的毫伏档位显示。@param n 电平。@returns 电压文本。 */
-function volts(n:number) { return (n / 1000)+' V' }
 /** AI:获取可选芯片及匹配的本机算法。@returns 无。 */
 async function loadProfiles() {
   error.value = ''
@@ -118,6 +124,10 @@ async function choose(files:FileList|null) {
 }
 /** AI:确认框锁定此次观察到的身份和调试口修订号。@param action 待确认动作。@returns 无。 */
 function confirm(action:Action) {
+  if (action === 'enable') {
+    draftTarget.value = target.value
+    voltage.value = 0; supply.value = false
+  }
   confirmationKey = contextKey.value
   checked.value = false; modal.value = action
   dialog.value?.showModal()
@@ -126,15 +136,16 @@ function confirm(action:Action) {
 function dismiss() { dialog.value?.close(); modal.value = null }
 /** AI:一次提交后按原请求号等待推送结果，响应中断不自动重发。@param action 操作类型。@returns 无。 */
 async function submit(action:Action) {
-  if (busy.value || !props.canWrite || (action !== 'rtt' && confirmationKey !== contextKey.value)) return
+  const port = swd.value
+  if (!port || busy.value || !props.canWrite || (action !== 'rtt' && confirmationKey !== contextKey.value)) return
   if (action === 'flash' && !canFlash.value || action === 'rtt' && (!ready.value || !validRtt.value) ||
     action === 'enable' && (!canEnable.value || (confirmVoltage.value && !checked.value)) ||
     action === 'disable' && !canDisable.value) return
   dismiss()
-  const base = {device_id:device.value!.device_id,boot_id:device.value!.boot_id,swd_revision:swd.value.revision}
+  const base = {device_id:device.value!.device_id,boot_id:device.value!.boot_id,swd_revision:port.revision}
   const enable = action === 'enable', setup = enable || action === 'disable'
   const method = setup ? 'swd.configure' : action === 'flash' ? 'target.flash' : 'target.rtt'
-  const params = setup ? {...base,target:enable ? target.value : '', voltage_mv:enable ? voltage.value : 0,
+  const params = setup ? {...base,target:enable ? draftTarget.value : '', voltage_mv:enable ? voltage.value : 0,
     supply:enable && supply.value,wiring_confirmed:enable,confirm_5v:enable && voltage.value === 5000}
     : {...base,target:target.value,hz:hz.value,
         rtt:action === 'rtt' || afterFlash.value ? {channel:channel.value,address:addressValue.value} : null,
@@ -161,20 +172,21 @@ watch([pending,()=>props.state?.jobs], () => {
   if (job.error && job.request_id !== task.value?.request_id) error.value = job.error.message
   pending.value = ''
 })
-watch(target, () => { removeImage(); environment.value = ''; if (!armed.value) voltage.value = 0 })
+watch(target, () => { removeImage(); environment.value = '' })
+watch(draftTarget, () => { voltage.value = 0 })
+watch([voltage, supply], () => { checked.value = false })
 watch(contextKey, () => {
   if (modal.value) dismiss()
-  if (armed.value) {
-    target.value = swd.value.target
-    voltage.value = swd.value.voltage_mv; supply.value = swd.value.supply
-  } else {
-    voltage.value = 0; supply.value = false
-  }
+  if (armed.value && swd.value) target.value = swd.value.target
 }, {immediate:true})
 watch(() => props.state?.instance_id, () => { pending.value = ''; removeImage() })
 watch(() => props.live, value => { if (!value && modal.value) dismiss() })
+watch([() => device.value?.device_id, () => device.value?.boot_id, link], (_, [previousDevice]) => {
+  if (!previousDevice) return
+  channel.value = 0; manual.value = false; address.value = ''; afterFlash.value = false
+})
 watch(() => task.value?.request_id, () => {
-  if (task.value?.rtt) {
+  if (task.value?.active && task.value.rtt) {
     channel.value = task.value.rtt.channel
     manual.value = task.value.rtt.address !== null
     address.value = manual.value ? hex(task.value.rtt.address!) : ''
@@ -185,95 +197,76 @@ onMounted(loadProfiles)
 
 <template>
   <div class="target-workbench">
-    <div v-if="error" class="alert error target-message" role="alert">
-      <AlertTriangle :size="16"/><span>{{error}}</span>
-      <button class="icon-button push-right" aria-label="关闭调试提示" @click="error=''"><X :size="16"/></button>
-    </div>
-    <section class="panel target-config" aria-label="目标与调试口">
-      <div class="panel-title">
-        <h2><Cpu :size="18"/>目标与调试口</h2>
-        <span class="badge" :class="{teal:portKnown && armed && swd?.ready}">{{!props.state?.connected ? '未连接' : !supported ? '不支持' : !portKnown ? '状态未更新' : armed ? swd.ready ? '已启用' : '未就绪' : '未启用'}}</span>
+    <div class="target-column">
+      <section class="panel target-config" aria-label="SWIO 调试口设置">
+        <div class="panel-title">
+          <h2><PlugZap :size="19"/>SWIO 调试口</h2>
+          <span class="port-label" :class="{enabled:armed && swd?.ready}">{{portLabel}}</span>
+          <button class="switch" role="switch" aria-label="SWIO 调试口" :aria-checked="armed" :class="{on:armed}"
+            :title="active ? stage==='listening'?'停止接收后可关闭调试口':'请等待调试操作结束' : access || (armed?'关闭 SWIO 调试口':'开启 SWIO 调试口')"
+            :disabled="armed ? !canDisable : !canOpen" @click="confirm(armed?'disable':'enable')"><span></span></button>
+        </div>
+        <p class="port-info" :class="{selected:armed}">{{portInfo}}</p>
+        <p v-if="armed && access" class="hint amber">{{access}}</p>
+        <p v-if="supported && state?.connected && !dataSupported" class="hint amber">{{wireless?'当前工具板未开放无线烧录和 RTT。':'当前工具板未开放 USB 烧录和 RTT。'}}</p>
+      </section>
+      <div v-if="error" class="alert error target-message" role="alert">
+        <AlertTriangle :size="16"/><span>{{error}}</span>
+        <button class="icon-button push-right" aria-label="关闭调试提示" @click="error=''"><X :size="16"/></button>
       </div>
-      <div class="target-fields">
-        <label>目标型号
-          <select v-model="target" :disabled="armed || portLocked" aria-label="目标型号">
-            <option value="">请选择芯片型号</option>
-            <option v-for="p in catalog?.profiles" :key="p.name" :value="p.name">{{p.name}}</option>
-          </select>
-        </label>
-        <div class="chip-size" v-if="profile">Flash {{profile.flash_kib}} KiB <span>·</span> RAM {{profile.ram_kib}} KiB
+      <section class="panel programmer" aria-label="在线烧录">
+        <div class="panel-title">
+          <h2><Cpu :size="18"/>在线烧录</h2>
+          <span v-if="task?.image && active && !task.flash" class="badge">{{taskLive ? stageText[stage] : '状态未更新'}}</span>
+          <span v-else-if="image" class="file-ok"><CheckCircle2 :size="14"/>文件检查通过</span>
+        </div>
+        <div class="target-fields">
+          <label>目标型号
+            <select v-model="target" :disabled="armed || portLocked" aria-label="目标型号">
+              <option value="">请选择芯片型号</option>
+              <option v-for="p in catalog?.profiles" :key="p.name" :value="p.name">{{p.name}}</option>
+            </select>
+          </label>
+          <label>SWD 时钟上限
+            <select v-model="hz" :disabled="portLocked || !clocks.length" aria-label="SWD 时钟上限">
+              <option v-if="!clocks.includes(hz)" :value="hz" disabled>{{clocks.length?'请选择':'未开放'}}</option>
+              <option v-for="n in clocks" :key="n" :value="n">{{clock(n)}}</option>
+            </select>
+          </label>
+        </div>
+        <div v-if="profile" class="chip-size">
+          <span>Flash {{profile.flash_kib}} KiB · RAM {{profile.ram_kib}} KiB</span>
           <button v-if="profile.installed" class="text-button" :disabled="busy || active" @click="checkEnvironment">{{checking?'检查中…':'检查环境'}}</button>
         </div>
         <p class="file-ok" v-if="environment"><CheckCircle2 :size="14"/>{{environment}}</p>
-        <p class="hint amber" v-if="profile && !profile.installed">请安装 Keil 芯片包 {{profile.pack}}。<button class="text-button" @click="loadProfiles">重新检查</button></p>
+        <p class="pack-needed" v-if="profile && !profile.installed">请安装 Keil 芯片包 {{profile.pack}}。<button class="text-button" @click="loadProfiles">重新检查</button></p>
         <button v-if="!catalog && error" class="text-button" @click="loadProfiles"><RefreshCw :size="14"/>重新加载型号</button>
-        <label>SWD 时钟上限
-          <select v-model="hz" :disabled="portLocked" aria-label="SWD 时钟上限">
-            <option v-if="!clocks.includes(hz)" :value="hz" disabled>请重新选择时钟</option>
-            <option v-for="n in clocks" :key="n" :value="n">{{clock(n)}}</option>
-          </select>
-        </label>
-      </div>
-      <div class="divider"/>
-      <div class="port-heading"><PlugZap :size="16"/>J19 接线与供电</div>
-      <div class="source segmented">
-        <button :disabled="armed || portLocked" :class="{selected:!supply}" :aria-pressed="!supply" @click="supply=false">目标自供电</button>
-        <button :disabled="armed || portLocked || (supported && !device?.swd?.vcc_supported)" :class="{selected:supply}" :aria-pressed="supply" @click="supply=true">J19 供电</button>
-      </div>
-      <div class="voltage-label">调试电平<span>手动选择</span></div>
-      <div class="voltage-row">
-        <button v-for="n in voltageOptions" :key="n" :class="{selected:n===voltage}" :aria-pressed="n===voltage"
-          :disabled="portLocked || armed || !levels.includes(n)" @click="voltage=n">{{volts(n)}}</button>
-      </div>
-      <div class="pinout">
-        <div class="pins" aria-label="J19 从上到下的引脚">
-          <div v-for="(pin,i) in ['VCC','DIO','CLK','RST','GND']" :key="pin" :class="{vcc:!i && supply, unused:!i && !supply}">
-            <i></i><b>{{pin}}</b>
-          </div>
-        </div>
-        <div class="pin-text"><strong>元件面朝上，天线在上</strong><p>{{wiring}}</p></div>
-      </div>
-      <p v-if="access" class="hint"><CircleHelp :size="14"/>{{access}}</p>
-      <p v-else-if="!armed && powerConflict" class="hint amber">使用 J19 供电前，请关闭主供电和充电通路。</p>
-      <p v-else-if="!armed && !swd?.can_enable" class="hint amber">请等待调试口放电完成。</p>
-      <p v-else-if="!armed" class="hint">请按目标板的 I/O 电压选档，工具板无法自动检测。</p>
-      <p v-else class="hint">已选 {{volts(swd.voltage_mv)}} · {{swd.supply?'VCC 输出已开启':'VCC 输出关闭'}}。换档前先关闭调试口。</p>
-      <div class="port-actions">
-        <button v-if="!armed" class="button full" :disabled="!canEnable" @click="confirm('enable')"><Power :size="15"/>启用调试口</button>
-        <button v-else class="button full" :disabled="!canDisable" @click="confirm('disable')"><Power :size="15"/>关闭调试口</button>
-      </div>
-    </section>
-    <div class="target-main">
-      <section class="panel programmer" aria-label="在线烧录">
-        <div class="panel-title">
-          <h2><HardDriveDownload :size="18"/>在线烧录</h2>
-          <span v-if="task?.image && active && !task?.flash" class="badge">{{stageText[stage]}}</span>
-          <span v-else-if="image" class="file-ok"><CheckCircle2 :size="14"/>文件检查通过</span>
-          <span v-else class="hint">写入被测设备主 Flash</span>
-        </div>
-        <input ref="fileInput" type="file" accept=".hex,.bin,.elf,.axf" hidden
-          @change="choose(($event.target as HTMLInputElement).files)"/>
+        <div class="file-caption">程序文件</div>
+        <input ref="fileInput" type="file" accept=".hex,.bin,.elf,.axf" hidden @change="choose(($event.target as HTMLInputElement).files)"/>
         <div class="dropzone" :class="{dragging,loaded:image}" @dragover.prevent="dragging=true" @dragleave="dragging=false" @drop.prevent="choose($event.dataTransfer?.files ?? null)">
-          <div class="file-icon"><component :is="reading?LoaderCircle:image?FileCode2:UploadCloud" :size="22" :class="{spinning:reading}"/></div>
-          <div v-if="image" class="file-info">
-            <strong :title="image.filename">{{image.filename}}</strong>
-            <span>{{image.size.toLocaleString()}} B · {{image.segments}} 段 · <span class="mono">{{hex(image.start)}} – {{hex(image.end)}}</span></span>
+          <template v-if="image">
+            <div class="file-name">
+              <FileCode2 :size="19"/><strong :title="image.filename">{{image.filename}}</strong>
+              <button class="text-button" :disabled="active || busy" @click="fileInput?.click()">重新选择</button>
+              <button class="icon-button" :disabled="active || busy" aria-label="移除文件" @click="removeImage"><X :size="15"/></button>
+            </div>
+            <div class="file-data">{{image.size.toLocaleString()}} B · {{image.segments}} 段</div>
+            <span class="mono">{{hex(image.start)}} – {{hex(image.end)}}</span>
             <span class="mono digest" :title="image.sha256">SHA-256 {{image.sha256.slice(0,16)}}…</span>
-          </div>
-          <div v-else class="file-info">
-            <strong>{{reading?'正在检查文件…':profile?'拖入固件或选择文件':'先选择目标型号'}}</strong>
+          </template>
+          <template v-else>
+            <component :is="reading?LoaderCircle:UploadCloud" :size="24" :class="{spinning:reading}"/>
+            <div>{{reading?'正在检查文件…':profile?'拖入程序文件，或':'先选择目标型号，再'}} <button class="text-button" :disabled="!profile || active || busy" @click="fileInput?.click()">选择文件</button></div>
             <span>BIN、HEX、ELF、AXF · 最大 8 MiB</span>
-          </div>
-          <button class="button compact-button" :disabled="!profile || active || busy" @click="fileInput?.click()">{{image?'重新选择':'选择文件'}}</button>
-          <button v-if="image" class="icon-button" :disabled="active || busy" aria-label="移除文件" @click="removeImage"><X :size="15"/></button>
+          </template>
         </div>
         <p v-if="fileError" class="inline-error" role="alert">{{fileError}}</p>
         <div class="flash-actions">
           <label class="check-label"><input v-model="afterFlash" type="checkbox" :disabled="active || busy"/>烧录后接收 RTT</label>
-          <span class="write-mode">按扇区擦写 · 回读校验 · 复位运行</span>
-          <button class="button primary" :disabled="!canFlash" @click="confirm('flash')"><HardDriveDownload :size="16"/>开始烧录</button>
+          <button class="button primary full" :disabled="!canFlash" @click="confirm('flash')"><HardDriveDownload :size="16"/>开始烧录</button>
         </div>
-        <div v-if="active && task?.image && !task.flash" class="progress" role="status">
+        <p v-if="!sameImage || !task?.flash" class="write-mode">按扇区写入 · 回读校验 · 复位运行</p>
+        <div v-if="taskLive && task?.image && !task.flash" class="progress" role="status">
           <span>{{stageText[stage]}}</span><progress v-if="stage==='writing'||stage==='verifying'" max="100" :value="task?.percent"></progress>
           <span v-if="stage==='writing'||stage==='verifying'">{{task?.percent}}%</span>
         </div>
@@ -286,41 +279,65 @@ onMounted(loadProfiles)
           {{stage==='unknown'?'烧录结果未知，请先核对设备，勿重复烧录':task.failed_at==='locating'?'RTT 未启动':task.failed_at==='listening'?'RTT 接收中断':stageText[task.failed_at ?? ''] || '调试'}} · {{task.error.message}}
         </p>
       </section>
-      <RttConsole :task="task" :runtime="state?.instance_id" :live="live" :visible="visible">
-        <div class="rtt-set">
-          <select v-model="channel" :disabled="active || busy" aria-label="上行通道">
-            <option v-for="i in 8" :key="i" :value="i-1">CH {{i-1}}</option>
-          </select>
-          <select v-model="manual" :disabled="active || busy" aria-label="控制块定位">
-            <option :value="false">自动搜索 RAM</option><option :value="true">指定控制块地址</option>
-          </select>
-          <input v-if="manual" v-model.trim="address" class="mono" aria-label="RTT 控制块地址" :disabled="active || busy" placeholder="0x20000000" maxlength="10"/>
-          <button v-if="stage==='listening'||stage==='stopping'" class="button compact-button" :disabled="!canWrite || busy || stage==='stopping'" @click="stop"><Square :size="14"/>停止接收</button>
-          <button v-else class="button compact-button" :disabled="!ready || !validRtt" @click="submit('rtt')"><Play :size="14"/>开始接收</button>
-        </div>
-        <p v-if="manual && !validRtt" class="hint amber">请输入所选芯片 RAM 内按 4 字节对齐的地址。</p>
-      </RttConsole>
     </div>
+    <RttConsole :task="task" :runtime="state?.instance_id" :live="live" :confirmed="taskLive" :visible="visible">
+      <div class="rtt-set">
+        <select v-model="channel" :disabled="active || busy" aria-label="上行通道">
+          <option v-for="i in 8" :key="i" :value="i-1">CH {{i-1}}</option>
+        </select>
+        <select v-model="manual" :disabled="active || busy" aria-label="控制块定位">
+          <option :value="false">自动搜索 RAM</option><option :value="true">指定控制块地址</option>
+        </select>
+        <input v-if="manual" v-model.trim="address" class="mono" aria-label="RTT 控制块地址" :disabled="active || busy" placeholder="0x20000000" maxlength="10"/>
+        <button v-if="stage==='listening'||stage==='stopping'" class="button compact-button" :disabled="!canWrite || busy || stage==='stopping'" @click="stop"><Square :size="14"/>停止接收</button>
+        <button v-else class="button compact-button" :disabled="!ready || !validRtt" @click="submit('rtt')"><Play :size="14"/>开始接收</button>
+      </div>
+      <p v-if="manual && !validRtt" class="hint amber">请输入所选芯片 RAM 内按 4 字节对齐的地址。</p>
+    </RttConsole>
 
     <dialog ref="dialog" class="target-dialog" aria-labelledby="target-dialog-title" @cancel="modal=null">
-      <h2 id="target-dialog-title">{{title}}</h2>
-      <dl>
-        <dt>工具板</dt><dd class="mono">{{device?.device_id}}</dd>
-        <dt>目标芯片</dt><dd>{{target}}</dd>
-        <dt>调试口</dt><dd>{{volts(voltage)}} · {{supply?'J19 供电':'目标自供电'}}</dd>
-        <template v-if="modal==='flash' && image">
-          <dt>程序文件</dt><dd>{{image.filename}}</dd>
-          <dt>写入范围</dt><dd class="mono">{{hex(image.start)}} – {{hex(image.end)}} · {{image.size.toLocaleString()}} B</dd>
-          <dt>SHA-256</dt><dd class="mono">{{image.sha256}}</dd>
-          <dt>时钟上限</dt><dd>{{clock(hz)}}</dd>
-          <dt v-if="afterFlash">烧录后</dt><dd v-if="afterFlash">接收 RTT · CH {{channel}} · {{manual?address:'自动搜索 RAM'}}</dd>
-        </template>
-      </dl>
-      <p class="warning-text" v-if="modal==='flash'">将覆盖被测设备的程序。请核对芯片完整料号、容量和文件，烧录期间保持供电和 USB 连接。</p>
-      <p class="warning-text" v-else-if="modal==='disable'">{{supply?'关闭后将切断 J19 对外供电，目标板会断电。':'关闭后调试信号停止驱动，目标板保持自供电。'}}</p>
-      <template v-else>
-        <p class="warning-text">{{wiring}} 请核实板上所有器件与 I/O 均适用 {{volts(voltage)}}。</p>
+      <div class="dialog-head">
+        <h2 id="target-dialog-title">{{title}}</h2>
+        <button class="icon-button" aria-label="关闭确认窗口" @click="dismiss"><X :size="18"/></button>
+      </div>
+      <p class="dialog-board">{{transport}} · {{device?.device_id}}</p>
+      <template v-if="modal==='enable'">
+        <label>目标型号
+          <select v-model="draftTarget" aria-label="启用时的目标型号">
+            <option value="">请选择芯片型号</option>
+            <option v-for="p in catalog?.profiles" :key="p.name" :value="p.name">{{p.name}}</option>
+          </select>
+        </label>
+        <p v-if="image && draftTarget!==image.target" class="hint amber">更换型号后需要重新选择程序文件。</p>
+        <div class="field-caption">供电方式</div>
+        <div class="source segmented">
+          <button :class="{selected:!supply}" :aria-pressed="!supply" @click="supply=false">目标自供电</button>
+          <button :disabled="device?.swd?.vcc_supported!==true" :class="{selected:supply}" :aria-pressed="supply" @click="supply=true">调试口供电</button>
+        </div>
+        <div class="field-caption">调试电平<span>按目标实际电压选择</span></div>
+        <div class="voltage-row">
+          <button v-for="n in voltageOptions" :key="n" :class="{selected:n===voltage}" :aria-pressed="n===voltage"
+            :disabled="!levels.includes(n)" @click="voltage=n">{{volts(n)}}</button>
+        </div>
+        <p v-if="powerConflict" class="warning-text">请先关闭主供电和充电通路，再使用调试口供电。</p>
+        <p v-else-if="supply" class="warning-text">请断开目标板的其他电源。负载预算 100 mA，调试口没有 100 mA 限流保护。</p>
+        <p v-else class="warning-text">目标自供电时，调试口 VCC 悬空。请核对目标端的实际电压。</p>
         <label v-if="confirmVoltage" class="check-label"><input type="checkbox" v-model="checked"/>{{voltage===5000?'已核对目标板供电及调试引脚均允许 5 V':'已按完整料号确认支持 1.8 V，并核对目标端实际电压'}}</label>
+      </template>
+      <template v-else-if="swd">
+        <dl>
+          <dt>目标芯片</dt><dd>{{swd.target}}</dd>
+          <dt>SWIO 调试口</dt><dd>{{volts(swd.voltage_mv)}} · {{swd.supply?'调试口供电':'目标自供电'}}</dd>
+          <template v-if="modal==='flash' && image">
+            <dt>程序文件</dt><dd>{{image.filename}}</dd>
+            <dt>写入范围</dt><dd class="mono">{{hex(image.start)}} – {{hex(image.end)}} · {{image.size.toLocaleString()}} B</dd>
+            <dt>SHA-256</dt><dd class="mono">{{image.sha256}}</dd>
+            <dt>时钟上限</dt><dd>{{clock(hz)}}</dd>
+            <dt v-if="afterFlash">烧录后</dt><dd v-if="afterFlash">接收 RTT · CH {{channel}} · {{manual?address:'自动搜索 RAM'}}</dd>
+          </template>
+        </dl>
+        <p class="warning-text" v-if="modal==='flash'">将覆盖被测设备的程序。请核对芯片完整料号、容量和文件，烧录期间保持供电和{{wireless?' Wi-Fi ':' USB '}}连接。</p>
+        <p class="warning-text" v-else-if="modal==='disable'">{{swd.supply?'关闭后将切断调试口供电，目标板会断电。':'关闭后调试信号停止驱动，目标板保持自供电。'}}</p>
       </template>
       <div class="button-row">
         <button class="button" @click="dismiss">取消</button>
@@ -333,58 +350,49 @@ onMounted(loadProfiles)
 </template>
 
 <style scoped>
-.target-workbench{display:grid;grid-template-columns:clamp(280px,26%,344px) minmax(0,1fr);gap:16px;align-items:start}
-.target-main{display:grid;min-width:0;gap:16px}
-.target-message{grid-column:1/-1;margin:0;overflow-wrap:anywhere}
-.target-config .panel-title,.programmer .panel-title{margin-bottom:15px}
-.target-config label,.target-config p,.target-config .hint,.programmer .hint{margin:0}
-.target-fields{display:grid;gap:12px}
-.target-fields select{margin-top:6px;height:37px}
-.chip-size{display:flex;gap:9px;align-items:center;color:var(--muted);font-size:12px;margin-top:-5px!important}
-.chip-size span{color:#8197ad}
-.chip-size button{margin-left:auto;font-size:12px}
-.source button.selected:disabled,.target-fields select:disabled,.rtt-set select:disabled{opacity:1;color:#405369}
-.source button.selected:disabled{color:#1e54bb}
-.divider{height:1px;background:var(--line);margin:19px -18px 16px}
-.port-heading{display:flex;gap:7px;align-items:center;font-size:14px;font-weight:600;margin-bottom:11px}
-.port-heading svg,.panel-title h2 svg{color:var(--blue)}
-.source button{flex:1;min-height:29px;font-size:12px;padding:6px 2px}
-.voltage-label{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px;margin:14px 0 7px}
-.voltage-label span{font-size:11px}
-.voltage-row{display:flex;gap:7px}
-.voltage-row button{flex:1;border:1px solid #d7e1ea;background:white;font-size:13px;color:var(--ink);padding:8px 4px;border-radius:5px}
-.voltage-row button.selected{border-color:var(--blue);color:#184fbe;background:#eef4ff;font-weight:600;opacity:1}
-.pinout{display:flex;align-items:center;gap:15px;background:#f5f8fb;border:1px solid #e7edf4;margin:15px 0 12px;padding:13px;border-radius:6px}
-.pins{padding-left:3px;flex:none}
-.pins div{position:relative;height:19px;display:flex;align-items:center;gap:12px;font:11px Consolas,monospace;padding-left:4px}
-.pins div:before{content:'';position:absolute;left:0;width:17px;height:100%;background:#2c4059}
-.pins div:first-child:before{border-radius:3px 3px 0 0}
-.pins div:last-child:before{border-radius:0 0 3px 3px}
-.pins i{position:relative;border:2px solid #e6b76c;border-radius:50%;width:9px;height:9px;background:#0f2138}
-.pins div:first-child i{border-radius:1px}
-.pins .unused{color:#7c899a}.pins .unused i{border-color:#95a7bd}
-.pins .vcc{color:#b35312}
-.pin-text{border-left:1px solid #dce5ef;padding-left:13px;font-size:12px;line-height:1.65}
-.pin-text p{margin:5px 0 0;color:var(--muted)}
-.target-config .hint{overflow-wrap:anywhere}
-.target-config .hint svg{margin-top:3px}
-.port-actions{margin-top:14px}
-.port-actions .button{border-color:#b5c9ef;color:#2155b9}
-.dropzone{display:flex;align-items:center;gap:13px;min-height:88px;border:1px dashed #b8c8db;background:#f8fafd;padding:14px 16px;border-radius:7px}
-.dropzone.loaded{border-style:solid;border-color:#dbe4ef}
+.target-workbench{display:grid;grid-template-columns:clamp(336px,32%,414px) minmax(0,1fr);gap:16px;flex:1;min-width:0;align-items:stretch}
+.target-column{display:flex;flex-direction:column;gap:14px;min-width:0}
+.target-config .panel-title{margin:0;justify-content:flex-start;gap:10px}
+.port-label{margin-left:auto;color:var(--muted);font-size:12px}
+.port-label.enabled,.port-info.selected{color:#04795f}
+.target-config .switch{flex:none}
+.target-config p{margin:9px 0 0;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.port-info{color:var(--muted)}
+.target-message{overflow-wrap:anywhere;margin:0}
+.panel-title h2 svg,.dropzone>svg,.file-name>svg{color:var(--blue)}
+.programmer{display:flex;flex-direction:column;min-width:0}
+.target-fields{display:grid;grid-template-columns:minmax(0,1.37fr) minmax(110px,1fr);gap:12px}
+.target-fields label,.target-dialog label{margin:0;min-width:0}
+.target-fields select,.target-dialog select{width:100%;margin-top:7px;height:36px}
+.target-fields select:disabled,.rtt-set select:disabled{opacity:1;color:#405369}
+.chip-size,.field-caption{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.chip-size{font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.chip-size button,.pack-needed button,.file-name button{font-size:12px;min-height:23px;padding:2px 0}
+.pack-needed{font-size:12px;line-height:1.6;color:var(--amber);margin:9px 0 0;overflow-wrap:anywhere}
+.file-caption,.field-caption{margin:16px 0 7px;font-size:13px;font-weight:500;color:#405570}
+.field-caption span{font-size:12px;color:var(--muted);font-weight:400}
+.source button{flex:1}
+.voltage-row{display:flex;gap:8px}
+.voltage-row button{flex:1;border:1px solid #d7e1ea;background:white;font-size:13px;color:var(--ink);padding:9px 4px;border-radius:5px}
+.voltage-row button.selected{border-color:var(--blue);color:#184fbe;background:#eef4ff;font-weight:600}
+.dropzone{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:116px;border:1px dashed #aebfd3;background:#f7faff;padding:12px 14px;border-radius:7px;font-size:13px}
+.dropzone.loaded{align-items:stretch;border-style:solid;border-color:#dce4ef}
 .dropzone.dragging{border-color:var(--blue);background:#edf4ff}
 .dropzone.dragging>*{pointer-events:none}
-.file-info{min-width:0;flex:1;display:grid;gap:4px}
-.file-info strong{font-weight:600;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.file-info span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.file-info .digest{font-size:11px}
-.file-icon{width:42px;height:42px;border-radius:8px;display:grid;place-items:center;background:#e7efff;color:var(--blue);flex:none}
+.dropzone>span,.file-data{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.file-name{display:flex;min-width:0;align-items:center;gap:7px}
+.file-name strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.file-name>:not(strong){flex:none}
+.file-name .icon-button{height:22px;width:22px}
 .file-ok,.flash-proof{display:flex;gap:6px;font-size:12px;align-items:center;color:#087968;overflow-wrap:anywhere}
-.flash-actions{margin-top:13px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.flash-actions .button{margin-left:auto}
-.write-mode{margin-left:auto;color:var(--muted);font-size:12px}
+.file-ok svg,.flash-proof svg{flex:none}
+p.file-ok{margin:7px 0 0}
+.flash-actions{margin-top:15px;display:grid;gap:14px}
+.flash-actions .button{min-height:38px}
+.write-mode{text-align:center;font-size:12px;color:var(--muted);margin:9px 0 0}
+.flash-proof{line-height:1.65}
 .check-label{display:flex;align-items:center;gap:7px;margin:0;cursor:pointer;color:#3b4d65;line-height:1.55}
-.check-label input{margin:0;height:15px;width:15px;accent-color:var(--blue);flex-shrink:0}
+.check-label input{margin:0;height:15px;min-height:15px;width:15px;accent-color:var(--blue);flex-shrink:0}
 .flash-proof,.progress{background:#eff9f6;border-radius:5px;margin-top:12px;padding:9px 12px}
 .programmer .file-changed{margin-top:12px}
 .progress{display:flex;align-items:center;gap:12px;color:#1d53a1;background:#eef4ff;font-size:12px}
@@ -393,17 +401,32 @@ onMounted(loadProfiles)
 .rtt-set select,.rtt-set input{margin:0;height:33px;padding:5px 8px;width:auto;font-size:12px}
 .rtt-set input{width:125px;min-width:0}
 .rtt-set button{margin-left:auto;color:#2454a9;border-color:#b9ccec;min-height:33px}
-.target-dialog{max-width:min(460px,calc(100% - 28px));padding:23px;border:none;border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 18px 70px #0f213849}
+
+.dialog-head{display:flex;align-items:center;justify-content:space-between}
+.dialog-head h2{margin:0;font-size:18px}
+.dialog-board{margin:6px 0 18px;color:var(--muted);font-size:12px}
+.target-dialog{width:min(450px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;padding:23px;border:none;border-radius:10px;background:#fff;color:var(--ink);box-shadow:0 18px 70px #0f213849}
 .target-dialog::backdrop{background:#0f213866}
 .target-dialog dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;font-size:13px;margin:18px 0;line-height:1.5}
 .target-dialog dt{color:var(--muted)}.target-dialog dd{margin:0;overflow-wrap:anywhere}
 .target-dialog .mono{font-size:12px}
-.warning-text{background:#fff6e9;border-radius:6px;color:#8c4e0e;padding:11px 13px;line-height:1.65;font-size:13px}
+.warning-text{background:#fff6e9;border-radius:6px;color:#8c4e0e;padding:11px 13px;line-height:1.65;font-size:13px;margin:15px 0 0}
 .target-dialog .check-label{margin-top:15px}
 .target-dialog .button-row{justify-content:flex-end;margin-top:20px}
 .spinning{animation:rotating 1s linear infinite}
 @keyframes rotating{to{transform:rotate(360deg)}}
-@media(max-width:1100px){.write-mode{display:none}.dropzone{padding:12px}.target-workbench,.target-main{gap:13px}}
-@media(max-width:840px){.target-workbench{grid-template-columns:1fr}.target-fields{grid-template-columns:1fr 1fr}.chip-size{grid-row:2;grid-column:1/-1}.pin-text{flex:1}.pinout{gap:20px}.rtt-set{gap:6px}}
-@media(max-width:560px){.target-fields{grid-template-columns:1fr}.chip-size{grid-column:1}.file-icon{display:none}.dropzone{flex-wrap:wrap;gap:8px}.file-info{flex-basis:100%}.flash-actions{gap:6px}.flash-actions .button{font-size:12px;padding:7px 9px}.divider{margin-inline:-14px}.programmer .panel-title .hint{font-size:11px}.target-dialog{padding:18px}.rtt-set button{margin-left:0}.rtt-set select{flex:1}}
+
+@media(max-width:1100px){.target-workbench{gap:12px;grid-template-columns:322px minmax(0,1fr)}.target-column{gap:12px}.target-workbench .panel{padding:15px}.target-fields{gap:8px}.rtt-set{gap:6px}}
+@media(min-width:801px) and (max-height:800px){
+  .target-column{gap:10px}.target-column .panel{padding:12px 15px}
+  .programmer .panel-title{margin-bottom:10px}.file-caption{display:none}
+  .dropzone{min-height:88px;padding:9px 12px;gap:4px;margin-top:11px}
+  .dropzone.loaded{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;justify-items:start}
+  .file-name,.digest{grid-column:1/-1;width:100%}.dropzone.loaded>span,.file-data{font-size:11px}
+  .flash-actions{grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+  .flash-actions .button{min-height:34px;padding:6px 8px}
+  .target-config p,.write-mode,.chip-size{margin-top:6px}.programmer .flash-proof{margin-top:8px;padding:6px 9px}
+}
+@media(max-width:800px){.target-workbench{grid-template-columns:minmax(0,1fr)}.target-column{gap:12px}.target-config .panel-title{gap:8px}.target-fields{gap:10px}}
+@media(max-width:560px){.target-dialog{padding:18px}.rtt-set button{margin-left:0}.rtt-set select{flex:1}.target-workbench .panel{padding:14px}.target-fields select{padding:5px 6px}.chip-size{font-size:11px}}
 </style>

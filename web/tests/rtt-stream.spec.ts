@@ -7,10 +7,15 @@ test('中文跨块、显示暂停、换页及高速日志覆盖互不混淆', as
     const status = await page.evaluate(async () => (await fetch('/api/runtime/status', {
       headers:{Authorization:'Bearer '+document.querySelector<HTMLMetaElement>('meta[name=mcutool-token]')!.content},
     })).json())
-    status.device = {device_id:'TEST-SWD',boot_id:'first'}
+    status.device = {device_id:'TEST-SWD',boot_id:'first',hardware_revision:'A3.4',capabilities:['swd.configure','cmsis-dap.v2']}
+    status.connection = {kind:'usb'}
+    status.device_state_stale = false
+    status.device_state = {device_id:'TEST-SWD',boot_id:'first',
+      swd:{revision:1,target:'PY32F030x8',voltage_mv:3300,supply:false,ready:true,dap_active:true,can_enable:false}}
     status.connected = true
     status.instance_id = 'rtt'
-    status.target = {request_id:'log',...status.device,stage:'listening',active:true,after:0,rtt:{channel:0,address:null}}
+    status.target = {request_id:'log',...status.device,stage:'listening',active:true,after:0,rtt:{channel:0,address:null},
+      transport:'usb',target:'PY32F030x8',swd_revision:1,voltage_mv:3300,supply:false}
     sync = () => {
       status.target.next = chunks.length
       const data = {measurements:{items:[]},uart:{items:[]},events:{items:[]}}
