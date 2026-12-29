@@ -214,7 +214,7 @@ def build_server(data_dir: Path) -> FastMCP:
         return await invoke("POST", "/api/jobs/" + request_id + "/reconcile")
 
     @server.tool()
-    async def read_data(kind: Literal["measurements", "uart", "events"], after: StrictInt = 0, limit: StrictInt = 200) -> dict:
+    async def read_data(kind: Literal["measurements", "uart", "events", "rtt"], after: StrictInt = 0, limit: StrictInt = 200) -> dict:
         """AI:按本客户端游标读取共享缓存，读取不消费别人的数据。@param kind 类型；after 上次next；limit 最多500。@return 数据、next、lost及后台身份。"""
         return await invoke("GET", f"/api/data/{kind}?after={after}&limit={limit}")
 
