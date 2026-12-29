@@ -20,11 +20,13 @@ const lastUsbKey = 'mcutool.lastVerifiedUsb'
 const error = ref(''), notice = ref(''), pending = ref(''), lastRequest = ref('')
 const samples = shallowRef<Sample[]>([])
 const preview = shallowRef<Sample[]>([])
-const uartRows = ref<any[]>([]), events = ref<any[]>([]), serialMode = ref('text'), sendMode = ref('text'), sendText = ref(''), baud = ref(115200)
+const uartRows = shallowRef<any[]>([]), events = shallowRef<any[]>([]), serialMode = ref('text'), sendMode = ref('text'), sendText = ref(''), baud = ref(115200)
 const records = ref<{id:string;files:string[]}[]>([]), takeoverOpen = ref(false), shutdownRequested = ref(false)
 const settingsSsid = ref(''), settingsPassword = ref(''), networkInfo = ref<any>(null)
 const calChannel = ref('battery_v'), calGain = ref(1), calOffset = ref(0), calMin = ref(0), calMax = ref(15), calReference = ref(''), calRecords = ref<any[]>([]), deadtime = ref(100)
 let socket: WebSocket | null = null, heartbeat: ReturnType<typeof setInterval> | undefined
+let freshness: ReturnType<typeof setInterval>
+let uartCursor = 0, eventCursor = 0, eventRuntime = ''
 let measurementContext = ''
 let measurementCursor = 0
 const interruptedChannels = new Set<string>()
@@ -57,6 +59,7 @@ const qualityNames: Record<string,string> = {uncalibrated:'未校准',calibrated
 const jobNames: Record<string,string> = {accepted:'已受理',running:'执行中',succeeded:'已完成',cancelled:'已取消',failed:'失败',unknown:'结果未知'}
 const methodNames: Record<string,string> = {'power.select':'供电选择','charge.set':'充电通路','keys.run':'按键操作','keys.loop':'持续按键动作','keys.stop':'停止按键','action.cancel':'取消按键','uart.tx':'串口发送开关','uart.configure':'串口设置','uart.write':'串口发送','calibration.set':'保存校准','network.configure':'保存配网','network.connect':'连接Wi-Fi','timing.set':'切换间隔'}
 const serialDisplay = computed(() => {
+  if (tab.value !== '串口与记录') return ''
   if (serialMode.value === 'hex') return uartRows.value.map(row => row.data_hex.match(/.{1,2}/g)?.join(' ').toUpperCase() ?? '').join('\n')
   // AI:连续块一起解码，避免UTF-8字符跨块时显示成两个替换字符。
   const hex = uartRows.value.map(row=>row.data_hex).join('')
@@ -83,14 +86,28 @@ async function start() {
     connectionOpen.value = !state.value?.connected
     await refreshPorts()
     socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
-    socket.onopen = () => socket?.send(JSON.stringify({token,session_id:getSession()}))
-    socket.onmessage = message => {
+    const current = socket
+    current.onopen = () => current.send(JSON.stringify({token,session_id:getSession()}))
+    current.onmessage = message => {
+      if (current !== socket) return
       const frame = JSON.parse(message.data); state.value = frame.status; socketLive.value = true
       receivedAt.value = performance.now()
       // AI:不同后台、设备或启动不能拼成同一曲线；页面重连的历史回放按游标去重。
       const context = `${frame.status.instance_id}/${frame.status.device.device_id}/${frame.status.device.boot_id}`
-      if (measurementContext !== context) { samples.value = []; measurementCursor = 0; interruptedChannels.clear(); measurementContext = context }
-      const lostMeasurements = frame.data.measurements.lost || frame.data.events.items.some((event: any) => event.name === 'device_data_gap' && event.stream === 'measurements')
+      if (measurementContext !== context) {
+        samples.value = []; measurementCursor = 0; interruptedChannels.clear(); measurementContext = context
+        uartCursor = 0; uartRows.value = []
+      }
+      // AI:事件属于整个后台，串口只属于本次设备启动。重连时按独立游标去重，清屏不倒退游标。
+      if (eventRuntime !== frame.status.instance_id) {
+        eventRuntime = frame.status.instance_id; eventCursor = 0; events.value = []
+      }
+      const newEvents = frame.data.events.items.filter((row: any) => row.cursor > eventCursor)
+      if (newEvents.length) {
+        eventCursor = newEvents[newEvents.length-1].cursor
+        events.value = [...events.value, ...newEvents].slice(-300)
+      }
+      const lostMeasurements = frame.data.measurements.lost || newEvents.some((event: any) => event.name === 'device_data_gap' && event.stream === 'measurements')
       if (lostMeasurements) channels.forEach(channel => interruptedChannels.add(channel))
       const batch: Sample[] = []
       for (const sample of frame.data.measurements.items as Sample[]) {
@@ -100,12 +117,16 @@ async function start() {
       }
       samples.value = batch
       preview.value = frame.data.preview?.items ?? []
-      uartRows.value = [...uartRows.value, ...frame.data.uart.items].slice(-300)
-      events.value = [...events.value, ...frame.data.events.items].slice(-300)
+      const received = frame.data.uart.items.filter((row: any) => row.cursor > uartCursor &&
+        row.device_id === frame.status.device.device_id && row.boot_id === frame.status.device.boot_id)
+      if (received.length) {
+        uartCursor = received[received.length-1].cursor
+        uartRows.value = [...uartRows.value, ...received].slice(-300)
+      }
       if (frame.data.uart.lost || frame.data.measurements.lost) notice.value = '页面显示缓存存在缺失，请检查原始记录。'
     }
-    socket.onclose = () => { socketLive.value = false }
-    socket.onerror = () => { error.value = '页面连接中断，请点击“重新连接页面”核对状态。' }
+    current.onclose = () => { if (current === socket) socketLive.value = false }
+    current.onerror = () => { if (current === socket) error.value = '页面连接中断，请点击“重新连接页面”核对状态。' }
     // AI:桌面活性由原生进程维护，隐藏窗口或网页重载不能令操作持有者过期。
     if (!isDesktop) heartbeat = setInterval(() => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({type:'heartbeat'})) },10000)
   } catch(e) { error.value = e instanceof Error ? e.message : '后台连接失败' }
@@ -199,10 +220,19 @@ watch(() => state.value?.jobs, jobs => {
   notice.value = `${methodNames[job.method] ?? job.method}：${jobNames[job.state] ?? job.state}`
   if (job.error) error.value = job.error.message
 })
-watch(tab, async value => { if (value==='串口与记录') await run('records',refreshRecords); if (value==='设备设置' && connected.value) await refreshSettings() })
+watch(tab, async value => {
+  if (value==='串口与记录') await run('records',refreshRecords)
+  if (value==='设备设置' && connected.value) await refreshSettings()
+})
 watch(calChannel, value => { calMin.value = value==='battery_i' ? -3 : 0; calMax.value = value==='battery_i' ? 3 : 15 })
-onMounted(start)
-onBeforeUnmount(()=>{if(heartbeat)clearInterval(heartbeat);socket?.close()})
+onMounted(() => {
+  void start()
+  // AI:连接保持打开也可能收不到状态。沿用后台 3 秒过期线，收到新状态后才恢复操作。
+  freshness = setInterval(() => {
+    if (socketLive.value && performance.now() - receivedAt.value > 3000) socketLive.value = false
+  }, 250)
+})
+onBeforeUnmount(()=>{clearInterval(freshness);if(heartbeat)clearInterval(heartbeat);socket?.close()})
 </script>
 
 <template>
@@ -257,14 +287,14 @@ onBeforeUnmount(()=>{if(heartbeat)clearInterval(heartbeat);socket?.close()})
         </aside>
 
         <div class="measurement-column">
-          <Trend mode="battery" :samples="samples" :preview="preview" :timing="state" :received-at="receivedAt" :latest="state?.latest ?? {}" :device-id="state?.device.device_id ?? ''" :boot-id="state?.device.boot_id ?? ''" :runtime-id="state?.instance_id ?? ''" :sample-rate="state?.device.measurement?.sample_rate_hz" :live="connected">
+          <Trend mode="battery" :visible="tab==='供电与测量'" :samples="samples" :preview="preview" :timing="state" :received-at="receivedAt" :latest="state?.latest ?? {}" :device-id="state?.device.device_id ?? ''" :boot-id="state?.device.boot_id ?? ''" :runtime-id="state?.instance_id ?? ''" :sample-rate="state?.device.measurement?.sample_rate_hz" :live="connected">
             <template #status><div class="measurement-state"><Power :size="14"/><strong>{{connected ? powerNames[board.power] : '供电状态未读取'}}</strong><span>·</span><span>充电器通路{{connected ? board.charge?'接通':'关闭' : '未读取'}}</span></div></template>
           </Trend>
         </div>
       </div>
 
       <div v-show="tab==='四路电压'">
-        <Trend mode="aux" :samples="samples" :preview="preview" :timing="state" :received-at="receivedAt" :latest="state?.latest ?? {}" :device-id="state?.device.device_id ?? ''" :boot-id="state?.device.boot_id ?? ''" :runtime-id="state?.instance_id ?? ''" :sample-rate="state?.device.measurement?.sample_rate_hz" :live="connected"/>
+        <Trend mode="aux" :visible="tab==='四路电压'" :samples="samples" :preview="preview" :timing="state" :received-at="receivedAt" :latest="state?.latest ?? {}" :device-id="state?.device.device_id ?? ''" :boot-id="state?.device.boot_id ?? ''" :runtime-id="state?.instance_id ?? ''" :sample-rate="state?.device.measurement?.sample_rate_hz" :live="connected"/>
       </div>
 
       <div v-show="tab==='串口与记录'" class="serial-grid">

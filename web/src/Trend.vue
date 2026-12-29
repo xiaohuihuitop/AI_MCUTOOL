@@ -6,7 +6,7 @@ import { clamp, dataDomain, intervalStats, linePath, valueAt, type Domain } from
 import { WaveformHistory, waveformCsv, type ChannelHistory } from './waveform'
 
 const props = defineProps<{
-  samples: Sample[]; preview: Sample[]; latest: Record<string, Sample>
+  samples: Sample[]; preview: Sample[]; latest: Record<string, Sample>; visible: boolean
   timing: Pick<Snapshot, 'device_time_us' | 'measurement_lag_ms' | 'device_state_stale'> | null
   receivedAt: number; deviceId: string; bootId: string; runtimeId: string
   sampleRate?: number; live: boolean; mode: 'battery' | 'aux'
@@ -47,7 +47,8 @@ const top = computed(() => readingHeight.value + 54)
 const height = computed(() => Math.max(isBattery ? 330 : 430, top.value + 252))
 const left = 62, right = computed(() => width.value - (isBattery ? 62 : 54)), bottom = computed(() => height.value - 32)
 const axisDomains = computed(() => isBattery ? channels.map((_, index) => manualAxes.value[index] ?? dataDomain(series.value[index], index === 0 ? .01 : .1)) : [])
-const paths = computed(() => channels.map((channel, index) => !channel.visible || !windowRange.value || (isBattery && !axisDomains.value[index]) ? '' : linePath(series.value[index], x, value => y(value, index), windowRange.value)))
+// AI:隐藏时仍积累测量历史，切回当前图表时再计算用于显示的路径。
+const paths = computed(() => !props.visible ? [] : channels.map((channel, index) => !channel.visible || !windowRange.value || (isBattery && !axisDomains.value[index]) ? '' : linePath(series.value[index], x, value => y(value, index), windowRange.value)))
 const xTicks = computed(() => {
   const range = windowRange.value
   if (!range) return []
