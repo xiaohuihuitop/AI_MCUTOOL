@@ -1,0 +1,367 @@
+{
+  "pcb_sha256": "b7a301f4df7466a908a52cdb27925c49155400abdd2d8e183570edde967ba7c2",
+  "paths": {
+    "usb": {
+      "by_polarity": {
+        "DM": {
+          "usb_to_esd_via_A": 7.137098,
+          "usb_to_esd_via_B": 4.423811,
+          "from_esd": 29.881889,
+          "after_resistor": 2.27559,
+          "balanced_mm": 32.157479,
+          "port_A_to_esp": 39.294577,
+          "port_B_to_esp": 36.58129,
+          "viaCount": 0
+        },
+        "DP": {
+          "usb_to_esd_via_A": 5.277365,
+          "usb_to_esd_via_B": 4.423811,
+          "from_esd": 29.714152,
+          "after_resistor": 2.443326,
+          "balanced_mm": 32.157478,
+          "port_A_to_esp": 37.434843,
+          "port_B_to_esp": 36.581289,
+          "viaCount": 0
+        },
+        "skew": {
+          "usb_to_esd_via_A": 1.859733,
+          "usb_to_esd_via_B": 0.0,
+          "from_esd": 0.167737,
+          "after_resistor": 0.167736,
+          "balanced_mm": 1e-06,
+          "port_A_to_esp": 1.859734,
+          "port_B_to_esp": 1e-06
+        }
+      },
+      "width": 0.29,
+      "gap_mm": 0.210001,
+      "length_close_to_0p5_mm": 23.9367
+    },
+    "sw": {
+      "clock": {
+        "segments": [
+          {
+            "net": "DAP_CLK",
+            "mm": 8.318364,
+            "layers": [
+              1
+            ]
+          },
+          {
+            "net": "DAP_CLK_B",
+            "mm": 1.29658,
+            "layers": [
+              1
+            ]
+          },
+          {
+            "net": "SWCLK",
+            "mm": 4.210854,
+            "layers": [
+              1
+            ]
+          }
+        ],
+        "total": 13.8258,
+        "vias": 0,
+        "trace_only_ps": 82.411,
+        "trace_only_pf": 1.361
+      },
+      "write": {
+        "segments": [
+          {
+            "net": "DAP_DO",
+            "mm": 14.583044,
+            "layers": [
+              1
+            ]
+          },
+          {
+            "net": "DAP_DO_B",
+            "mm": 1.59674,
+            "layers": [
+              1
+            ]
+          },
+          {
+            "net": "SWDIO",
+            "mm": 12.055748,
+            "layers": [
+              1
+            ]
+          }
+        ],
+        "total": 28.23553,
+        "vias": 0,
+        "trace_only_ps": 168.488,
+        "trace_only_pf": 2.821
+      },
+      "read": {
+        "segments": [
+          {
+            "net": "SWDIO",
+            "mm": 7.122922,
+            "layers": [
+              1
+            ]
+          },
+          {
+            "net": "DAP_DI",
+            "mm": 8.378438,
+            "layers": [
+              1,
+              2
+            ]
+          }
+        ],
+        "total": 15.50136,
+        "vias": 2,
+        "trace_only_ps": 92.355,
+        "trace_only_pf": 1.516
+      },
+      "reset": {
+        "segments": [
+          {
+            "net": "NRST",
+            "mm": 15.838965,
+            "layers": [
+              1,
+              2
+            ]
+          }
+        ],
+        "total": 15.83896,
+        "vias": 2,
+        "trace_only_ps": 94.057,
+        "trace_only_pf": 1.482
+      }
+    },
+    "read_loop_trace_ns": 0.19713,
+    "timing": [
+      {
+        "v": 1.8,
+        "clk_ns": 19,
+        "read_ns": 14,
+        "tx_disable_ns": 59,
+        "tx_enable_ns": 55,
+        "unallocated_ns": 45.97
+      },
+      {
+        "v": 3.3,
+        "clk_ns": 11,
+        "read_ns": 11,
+        "tx_disable_ns": 38,
+        "tx_enable_ns": 27,
+        "unallocated_ns": 56.97
+      },
+      {
+        "v": 5,
+        "clk_ns": 8,
+        "read_ns": 10,
+        "tx_disable_ns": 34,
+        "tx_enable_ns": 22,
+        "unallocated_ns": 60.97
+      }
+    ],
+    "reference": {
+      "USB": {
+        "1": {
+          "raw_missing_mm2": 0.0,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        }
+      },
+      "CLK": {
+        "1": {
+          "raw_missing_mm2": 0.287563,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        }
+      },
+      "IO": {
+        "1": {
+          "raw_missing_mm2": 0.794572,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        },
+        "2": {
+          "raw_missing_mm2": 0.273937,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        }
+      },
+      "Kelvin": {
+        "1": {
+          "raw_missing_mm2": 0.0,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        }
+      },
+      "ADC": {
+        "1": {
+          "raw_missing_mm2": 0.0,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        }
+      },
+      "I2C": {
+        "1": {
+          "raw_missing_mm2": 1.132895,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        },
+        "2": {
+          "raw_missing_mm2": 1.250316,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        }
+      },
+      "UART": {
+        "1": {
+          "raw_missing_mm2": 0.649299,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        },
+        "2": {
+          "raw_missing_mm2": 0.685011,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        }
+      },
+      "NRST": {
+        "1": {
+          "raw_missing_mm2": 0.489283,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        },
+        "2": {
+          "raw_missing_mm2": 0.252653,
+          "non_terminal_missing_mm2": 0.0,
+          "holes": []
+        }
+      }
+    },
+    "vias": {
+      "supply": 74,
+      "signal": 56,
+      "sense": 2,
+      "gnd": 121
+    },
+    "trace_length_mm": 2525.656308,
+    "trace_layers": {
+      "1": 1702.896311,
+      "2": 822.759997
+    },
+    "overlaps": 0.0
+  },
+  "model": {
+    "nominal": {
+      "settings": {
+        "step": 0.002
+      },
+      "result": {
+        "diff_ohm": 90.2661,
+        "pF_mm": 0.12674,
+        "ps_mm": 5.72019
+      }
+    },
+    "guard55": {
+      "settings": {
+        "gap": 0.55,
+        "step": 0.0025
+      },
+      "result": {
+        "diff_ohm": 90.099,
+        "pF_mm": 0.12683,
+        "ps_mm": 5.71341
+      }
+    },
+    "guard70": {
+      "settings": {
+        "gap": 0.7,
+        "step": 0.0025
+      },
+      "result": {
+        "diff_ohm": 90.1843,
+        "pF_mm": 0.12679,
+        "ps_mm": 5.71723
+      }
+    },
+    "thin18": {
+      "settings": {
+        "h": 0.18,
+        "step": 0.003
+      },
+      "result": {
+        "diff_ohm": 86.7362,
+        "pF_mm": 0.13275,
+        "ps_mm": 5.75706
+      }
+    },
+    "thick22": {
+      "settings": {
+        "h": 0.22,
+        "step": 0.003
+      },
+      "result": {
+        "diff_ohm": 93.2328,
+        "pF_mm": 0.12198,
+        "ps_mm": 5.68635
+      }
+    },
+    "erase1": {
+      "settings": {
+        "t": 0.03,
+        "er": 4.2,
+        "step": 0.003
+      },
+      "result": {
+        "diff_ohm": 93.6694,
+        "pF_mm": 0.11934,
+        "ps_mm": 5.58908
+      }
+    },
+    "erase2": {
+      "settings": {
+        "t": 0.04,
+        "er": 4.7,
+        "step": 0.003
+      },
+      "result": {
+        "diff_ohm": 87.8468,
+        "pF_mm": 0.13189,
+        "ps_mm": 5.79328
+      }
+    },
+    "0.2": {
+      "diff_ohm": 126.9439,
+      "pF_mm": 0.09356,
+      "ps_mm": 5.93834
+    },
+    "0.215": {
+      "diff_ohm": 123.0024,
+      "pF_mm": 0.0968,
+      "ps_mm": 5.95338
+    },
+    "0.22": {
+      "diff_ohm": 121.7489,
+      "pF_mm": 0.09788,
+      "ps_mm": 5.95828
+    },
+    "0.225": {
+      "diff_ohm": 120.524,
+      "pF_mm": 0.09895,
+      "ps_mm": 5.96312
+    },
+    "0.235": {
+      "diff_ohm": 118.1546,
+      "pF_mm": 0.1011,
+      "ps_mm": 5.97264
+    },
+    "0.24": {
+      "diff_ohm": 117.0081,
+      "pF_mm": 0.10217,
+      "ps_mm": 5.97733
+    }
+  }
+}

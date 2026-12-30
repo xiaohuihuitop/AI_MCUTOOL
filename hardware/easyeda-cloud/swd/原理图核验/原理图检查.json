@@ -1,0 +1,67 @@
+{
+  "ERC": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "1cbfae4824755100",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q1($3I97)"
+        },
+        {
+          "primitiveId": "0fcd567b089c8a43",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q2($3I99)"
+        },
+        {
+          "primitiveId": "81817391d5fed99c",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q3($3I101)"
+        },
+        {
+          "primitiveId": "fc932f1efb361ebd",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q4($3I103)"
+        },
+        {
+          "primitiveId": "aa3f927e5717227f",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q5($3I105)"
+        },
+        {
+          "primitiveId": "e74de296a196569e",
+          "sheet": "984a9bed1747817a",
+          "name": "Q14($5I44)"
+        }
+      ]
+    }
+  ],
+  "deviceCount": 181,
+  "pins": 525,
+  "addedPins": 120,
+  "originalPCBsha256": "fbaac56ef5109e6bb0c1325e861a02e8aaef9f112303b461f52c61072842ab10",
+  "sameExistingParts": true,
+  "allExpectedNetsMatch": true,
+  "newPadsMatch": true,
+  "baselineCuMind": {
+    "opens": [],
+    "shorts": 0,
+    "clearance": 0,
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DC_IN_5V",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "exactWireWarnings": 0,
+    "contactReview": 0,
+    "severity": 0.0
+  }
+}

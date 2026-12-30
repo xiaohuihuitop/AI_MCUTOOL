@@ -1,0 +1,64 @@
+{
+  "project": [
+    "AI_TOOL_IO_A3_3",
+    "9443dd1f7dacbd7f",
+    9,
+    true,
+    "64e6f231c046d651894f6950f1138e10cee72b3c22c57b408044971fbcb47fb0"
+  ],
+  "restored": [
+    "AI_TOOL_IO_A3_3",
+    "9443dd1f7dacbd7f",
+    9,
+    true,
+    "55499905cf15d6f51ac8cd75e8e0defc4d195a3fad6ab573a2bfd83c7af69ab3"
+  ],
+  "drc": [],
+  "erc": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "1cbfae4824755100",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q1($3I97)"
+        },
+        {
+          "primitiveId": "0fcd567b089c8a43",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q2($3I99)"
+        },
+        {
+          "primitiveId": "81817391d5fed99c",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q3($3I101)"
+        },
+        {
+          "primitiveId": "fc932f1efb361ebd",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q4($3I103)"
+        },
+        {
+          "primitiveId": "aa3f927e5717227f",
+          "sheet": "8acf11b5cb7fef5d",
+          "name": "Q5($3I105)"
+        },
+        {
+          "primitiveId": "e74de296a196569e",
+          "sheet": "984a9bed1747817a",
+          "name": "Q14($5I44)"
+        }
+      ]
+    }
+  ],
+  "ratlines": {
+    "items": [],
+    "hasMore": false,
+    "total": 0
+  },
+  "ratlines_computation": "active",
+  "lines": 892,
+  "vias": 253,
+  "native_bom_rows": 45
+}

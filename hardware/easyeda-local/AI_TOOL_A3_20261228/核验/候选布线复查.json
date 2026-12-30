@@ -1,0 +1,308 @@
+[
+  {
+    "name": "Routed03",
+    "pcb_sha256": "35b163df424d8b3eed34218760d0c6402dc326a08f551173bac6ce46dfde6b9f",
+    "lines": 855,
+    "vias": 220,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      35.65847,
+      35.65848
+    ],
+    "copper_trace_total_mm": 2425.346,
+    "confirmed121_length_mm": 2034.659,
+    "confirmed121_vias": 75,
+    "admission": "review",
+    "order10": 57.820304212523496,
+    "routing10": 67.32780416476088,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": null
+  },
+  {
+    "name": "Routed16",
+    "pcb_sha256": "dc220eb432a915df8be29aa866cbcc57a39ecdab58cb7f33d1f086d65ccb7f7d",
+    "lines": 855,
+    "vias": 214,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      35.81077,
+      35.81079
+    ],
+    "copper_trace_total_mm": 2411.002,
+    "confirmed121_length_mm": 2021.568,
+    "confirmed121_vias": 69,
+    "admission": "review",
+    "order10": 57.820304212523496,
+    "routing10": 64.60701570767864,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": "review"
+  },
+  {
+    "name": "Routed18",
+    "pcb_sha256": "57ba25398496a72cd5bae3610630ef75a4e8b07fb8b5fd0440200daec3682916",
+    "lines": 867,
+    "vias": 230,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      32.15748,
+      32.15748
+    ],
+    "copper_trace_total_mm": 2459.801,
+    "confirmed121_length_mm": 2014.336,
+    "confirmed121_vias": 69,
+    "admission": "review",
+    "order10": 57.820304212523496,
+    "routing10": 64.60202052125733,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": "review"
+  },
+  {
+    "name": "Routed20",
+    "pcb_sha256": "479b0036ede6d7ab0056229bde2107777ddb381b5e2682050be9bed428ac7163",
+    "lines": 884,
+    "vias": 251,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      32.15748,
+      32.15748
+    ],
+    "copper_trace_total_mm": 2506.294,
+    "confirmed121_length_mm": 2005.332,
+    "confirmed121_vias": 67,
+    "admission": "review",
+    "order10": 57.820304212523496,
+    "routing10": 68.99134299943043,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": "review"
+  },
+  {
+    "name": "Routed21",
+    "pcb_sha256": "2a2a229e7fed21998d74b0f67ec529776fdc04d8d13081450bd1065155672f92",
+    "lines": 886,
+    "vias": 251,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      32.15748,
+      32.15748
+    ],
+    "copper_trace_total_mm": 2502.374,
+    "confirmed121_length_mm": 2001.412,
+    "confirmed121_vias": 67,
+    "admission": "review",
+    "order10": 57.820304212523496,
+    "routing10": 69.06999359509484,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": "review"
+  },
+  {
+    "name": "Routed22",
+    "pcb_sha256": "96bb99423f9fffd1d98a8db016ee58183cc3674185201cf621a84fdb5f07425c",
+    "lines": 888,
+    "vias": 251,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      32.15748,
+      32.15748
+    ],
+    "copper_trace_total_mm": 2503.074,
+    "confirmed121_length_mm": 2001.985,
+    "confirmed121_vias": 67,
+    "admission": "review",
+    "order10": 57.820304212523496,
+    "routing10": 69.16167894403107,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": "review"
+  },
+  {
+    "name": "Routed23",
+    "pcb_sha256": "d18a264ca39901f7d04f538db20b5cc8bd8c4d5f72c97971aa3a4c077a2498b7",
+    "lines": 883,
+    "vias": 251,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      32.15748,
+      32.15748
+    ],
+    "copper_trace_total_mm": 2497.445,
+    "confirmed121_length_mm": 1999.919,
+    "confirmed121_vias": 67,
+    "admission": "review",
+    "order10": 57.820304212523496,
+    "routing10": 69.06686430268628,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": "review"
+  },
+  {
+    "name": "polished",
+    "pcb_sha256": "b38433cc91b0c62e353011f96a3673207b8dbe29e0c859ea9a349db68ac7dbcc",
+    "lines": 883,
+    "vias": 251,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      32.15748,
+      32.15748
+    ],
+    "copper_trace_total_mm": 2498.443,
+    "confirmed121_length_mm": 1999.919,
+    "confirmed121_vias": 67,
+    "admission": "review",
+    "order10": 57.820304212523496,
+    "routing10": 68.36059365734911,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": "review"
+  },
+  {
+    "name": "AI_TOOL_IO_A3_2",
+    "pcb_sha256": "b7a301f4df7466a908a52cdb27925c49155400abdd2d8e183570edde967ba7c2",
+    "lines": 892,
+    "vias": 253,
+    "drc": 0,
+    "connected": 130,
+    "usb_mm": [
+      32.15748,
+      32.15748
+    ],
+    "copper_trace_total_mm": 2525.656,
+    "confirmed121_length_mm": 2029.522,
+    "confirmed121_vias": 69,
+    "admission": "review",
+    "order10": 56.189520118490364,
+    "routing10": 68.1949330427565,
+    "coverage": {
+      "joined": 121,
+      "unknown": 9
+    },
+    "pending": [
+      "BAT_IN_P",
+      "CHG_IN_P",
+      "COMMON_GND",
+      "DUT_CHG_P",
+      "EXT_IN_P",
+      "LDO_VIN",
+      "TOOL_3V3",
+      "TYPEC_IN_5V",
+      "VSEL_P"
+    ],
+    "gate": "review"
+  }
+]

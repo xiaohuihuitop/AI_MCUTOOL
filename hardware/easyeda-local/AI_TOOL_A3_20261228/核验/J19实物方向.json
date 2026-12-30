@@ -1,0 +1,70 @@
+{
+  "project": "AI_TOOL_IO_A3_2",
+  "project_id": "53dc2f56a104ea396f2c6b311f8a6f89f4b6ed0d164fbe03dc2ef87c8782a665",
+  "pcb_id": "9443dd1f7dacbd7f",
+  "pcb_sha256": "b7a301f4df7466a908a52cdb27925c49155400abdd2d8e183570edde967ba7c2",
+  "package_sha256": "d6a3006cb8f3bfcd5aea9c8bcac49064d9325a439809d8eeb7bf5698129360a4",
+  "orientation": "天线在上，从上往下",
+  "pins": [
+    {
+      "pin": 1,
+      "net": "DAP_VCC",
+      "x": 39.35,
+      "y": 83.68,
+      "shape": "RECT",
+      "front_text": "VCC",
+      "back_text": "VCC",
+      "front_mask_mm2": 3.243544,
+      "back_mask_mm2": 3.243544
+    },
+    {
+      "pin": 2,
+      "net": "SWDIO",
+      "x": 39.35,
+      "y": 81.14,
+      "shape": "ELLIPSE",
+      "front_text": "DIO",
+      "back_text": "DIO",
+      "front_mask_mm2": 2.548192,
+      "back_mask_mm2": 2.548192
+    },
+    {
+      "pin": 3,
+      "net": "SWCLK",
+      "x": 39.35,
+      "y": 78.6,
+      "shape": "ELLIPSE",
+      "front_text": "CLK",
+      "back_text": "CLK",
+      "front_mask_mm2": 2.548192,
+      "back_mask_mm2": 2.548192
+    },
+    {
+      "pin": 4,
+      "net": "NRST",
+      "x": 39.35,
+      "y": 76.06,
+      "shape": "ELLIPSE",
+      "front_text": "RST",
+      "back_text": "RST",
+      "front_mask_mm2": 2.548192,
+      "back_mask_mm2": 2.548192
+    },
+    {
+      "pin": 5,
+      "net": "COMMON_GND",
+      "x": 39.35,
+      "y": 73.52,
+      "shape": "ELLIPSE",
+      "front_text": "GND",
+      "back_text": "GND",
+      "front_mask_mm2": 2.548192,
+      "back_mask_mm2": 2.548192
+    }
+  ],
+  "unchanged_pins": true,
+  "other_components_unchanged": 178,
+  "unchanged_schematics": 9,
+  "ratlines": 0,
+  "drc": []
+}

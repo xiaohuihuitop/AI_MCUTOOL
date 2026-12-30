@@ -1,0 +1,1569 @@
+{
+  "checked": "2026-12-28T01:01:22+08:00",
+  "status": "仅供布局评审，未新增布线，尚不能制板",
+  "baseline": {
+    "date_local": "2026-12-28T00:22:18+08:00",
+    "project": "AI_TOOL_A",
+    "id": "abf77b1b805ecc7da7266a84ca853ac56c3ca72a08ac54a2d076ae36bde2197d",
+    "pcb": "9443dd1f7dacbd7f",
+    "pages": 9,
+    "parts": 181,
+    "logical_pins": 525,
+    "pcb_sha256": "45923c865083a7b801d37254e0cdecba7fdf82240946b642cf1797f9d18f10a3",
+    "archive": {
+      "file": "AI_TOOL_A_20261228-002218_双TypeC改版前.zip",
+      "sha256": "a60cf2f0e8c1a404bdb1ffec28d101ccbaf6052b153b2aea40d1c5f2610bcf5d",
+      "files_matched": 14,
+      "crc_ok": true
+    },
+    "native": {
+      "file": "AI_TOOL_A_20261228-002218_双TypeC改版前.epro2",
+      "sha256": "877c2311bbd29b336f4587f2d2b2154093968bb66abed8a9498e95c2e1adc614",
+      "size": 572811,
+      "crc_ok": true,
+      "position_pin_map_ok": true
+    }
+  },
+  "variants": {
+    "A": {
+      "project": "AI_TOOL_IO_A",
+      "id": "1982beed49266d62572797fd3de54016100e8e6a03d353949d2b258fdc676346",
+      "pcb": "9443dd1f7dacbd7f",
+      "native": {
+        "file": "AI_TOOL_IO_A.epro2",
+        "sha256": "b0f1ab52dbe827af54045d80a307faecb747406d41e62724b63e1488f387dab0",
+        "size": 504322,
+        "crc_ok": true,
+        "position_pin_map_ok": true
+      },
+      "pcb_sha256": "8aade4e5effbddd4a18ca4683c830ea07a818743a5c36f5a5341a2b463311b1d",
+      "schematics_sha256": {
+        "01-工具电源.esch2": "2623b5e675832d14693c6b0108301a8192fe86c8f54f4ba808649a1728464e98",
+        "02-主控与总线.esch2": "4eb9d1e99127dc45024e42c53b5c9945753f220124100cf5ff0bf96d226dde7a",
+        "03-五路按键.esch2": "8fe9aad7e92fd9995f4e9cabdb8fb729e92d2b1cc80b76cbe64fc41eceb59d04",
+        "04-主供电选择.esch2": "a6a8c7f3227627278b6ee97dd1050e841233545366e06d876d6b92f477e18235",
+        "05-独立充电.esch2": "726c12dc67157789ecbeb8d8ffc38f48b50094613d3c7393ec27c929fdcdc34b",
+        "06-电池端测量.esch2": "0fd2915a34f89cd842598134df079952f2afa2d6fd1e42805b6a92100ef45286",
+        "07-四路电压.esch2": "e830dd3a06d19d886b24974844a75068d74aab4cf0d72de342913cb81476d92d",
+        "08-目标串口.esch2": "5a9a356be61239ae9894f72e4cf116b125806b141c85fc3db9ea6c354ecbeb9f",
+        "09-SWD调试接口.esch2": "cf3d1d19a921091ebf164cae250319ffce482845f13b62cce0797194ef19fbe1"
+      },
+      "position_and_netlist_match": true,
+      "top_parts": 179,
+      "logical_pins": 534,
+      "footprint_pads": 542,
+      "ports": {
+        "J10": {
+          "2": "COMMON_GND",
+          "1": "EXT_IN_P"
+        },
+        "J11": {
+          "2": "COMMON_GND",
+          "1": "DUT_PWR_P"
+        },
+        "J12": {
+          "B8": "",
+          "A5": "CHG_CC1",
+          "B7": "",
+          "A6": "",
+          "A7": "",
+          "B6": "",
+          "A8": "",
+          "B5": "CHG_CC2",
+          "A1B12": "COMMON_GND",
+          "B1A12": "COMMON_GND",
+          "B4A9": "CHG_IN_P",
+          "A4B9": "CHG_IN_P",
+          "2": "COMMON_GND",
+          "1": "COMMON_GND",
+          "4": "COMMON_GND",
+          "3": "COMMON_GND"
+        },
+        "J13": {
+          "2": "COMMON_GND",
+          "1": "DUT_CHG_P"
+        },
+        "J14": {
+          "2": "COMMON_GND",
+          "1": "AIN1"
+        },
+        "J15": {
+          "2": "COMMON_GND",
+          "1": "AIN2"
+        },
+        "J16": {
+          "2": "COMMON_GND",
+          "1": "AIN3"
+        },
+        "J17": {
+          "2": "COMMON_GND",
+          "1": "AIN4"
+        },
+        "J18": {
+          "1": "TOOL_TX",
+          "2": "TOOL_RX",
+          "3": "COMMON_GND"
+        },
+        "J19": {
+          "1": "DAP_VCC",
+          "2": "COMMON_GND",
+          "3": "SWDIO",
+          "4": "SWCLK",
+          "5": "NRST"
+        },
+        "J2": {
+          "B8": "",
+          "A5": "TYPEC_CC1",
+          "B7": "USB_DM",
+          "A6": "USB_DP",
+          "A7": "USB_DM",
+          "B6": "USB_DP",
+          "A8": "",
+          "B5": "TYPEC_CC2",
+          "A1B12": "COMMON_GND",
+          "B1A12": "COMMON_GND",
+          "B4A9": "TYPEC_IN_5V",
+          "A4B9": "TYPEC_IN_5V",
+          "2": "COMMON_GND",
+          "1": "COMMON_GND",
+          "4": "COMMON_GND",
+          "3": "COMMON_GND"
+        },
+        "J4": {
+          "2": "KEY1_B",
+          "1": "KEY1_A"
+        },
+        "J5": {
+          "2": "KEY2_B",
+          "1": "KEY2_A"
+        },
+        "J6": {
+          "2": "KEY3_B",
+          "1": "KEY3_A"
+        },
+        "J7": {
+          "2": "KEY4_B",
+          "1": "KEY4_A"
+        },
+        "J8": {
+          "2": "KEY5_B",
+          "1": "KEY5_A"
+        },
+        "J9": {
+          "2": "COMMON_GND",
+          "1": "BAT_IN_P"
+        },
+        "R110": {
+          "2": "COMMON_GND",
+          "1": "CHG_CC1"
+        },
+        "R111": {
+          "2": "COMMON_GND",
+          "1": "CHG_CC2"
+        }
+      },
+      "board_mm": [
+        98,
+        93
+      ],
+      "all_pads_in_board": true,
+      "smallest_pad_edge_gap_mm": 1.155,
+      "body_pairs_within_0p11mm": [],
+      "different_part_pads_within_0p18mm": [],
+      "overhang_envelopes_mm": {
+        "J2": [
+          -0.51,
+          35.091,
+          7.708,
+          44.941
+        ],
+        "U4": [
+          7.899,
+          68.855,
+          26.899,
+          94.895
+        ],
+        "J12": [
+          76.575,
+          -4.51,
+          86.425,
+          3.708
+        ]
+      },
+      "header_envelope_gap_mm": 5.1,
+      "locked_lines_unchanged": 5,
+      "vias": 0,
+      "free_pads": 0,
+      "rules_equal_except_removed_DC_IN_5V_selector": true,
+      "pcb_format_lenient": {
+        "error": 0,
+        "warning": 15,
+        "info": 1,
+        "byCode": {
+          "SCHEMA_REQUIRED": 15,
+          "REF_UNVERIFIABLE": 1
+        }
+      },
+      "erc": {
+        "ATTRMATCHCODE": [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4",
+          "Q5",
+          "Q14"
+        ]
+      },
+      "drc": {
+        "Connection Error": {
+          "networks": 130,
+          "items": 527
+        }
+      },
+      "unrouted_by_net": {
+        "LDO_VIN": 6,
+        "TOOL_3V3": 36,
+        "COMMON_GND": 127,
+        "DUT_PWR_P": 3,
+        "$5N46": 8,
+        "$4N14": 6,
+        "$5N47": 3,
+        "TYPEC_IN_5V": 6,
+        "ESP_EN": 5,
+        "$6N43": 3,
+        "$6N39": 3,
+        "$7N189": 4,
+        "ADC_CH1": 3,
+        "$7N192": 4,
+        "ADC_CH2": 3,
+        "$7N195": 4,
+        "ADC_CH3": 3,
+        "$7N198": 4,
+        "ADC_CH4": 3,
+        "TYPEC_CC1": 2,
+        "USB_DM": 5,
+        "USB_DP": 5,
+        "TYPEC_CC2": 2,
+        "$2N97": 2,
+        "$2N96": 2,
+        "ESP_BOOT": 4,
+        "ESP_IO46_STRAP": 2,
+        "ESP_IO3_STRAP": 2,
+        "CONFIG_KEY": 4,
+        "STATUS_LED": 2,
+        "$6N40": 2,
+        "$6N47": 2,
+        "CURRENT_ALERT": 3,
+        "$7N201": 3,
+        "$7N202": 3,
+        "$7N203": 3,
+        "$7N204": 3,
+        "$8N36": 3,
+        "TOOL_TX": 2,
+        "DUT_UART_TX": 2,
+        "TOOL_RX": 2,
+        "I2C_SDA": 4,
+        "VSEL_P": 3,
+        "KEY1_CTRL": 2,
+        "KEY2_CTRL": 2,
+        "KEY3_CTRL": 2,
+        "KEY4_CTRL": 2,
+        "DUT_UART_RX": 2,
+        "KEY5_CTRL": 2,
+        "$2N148": 2,
+        "$2N150": 2,
+        "I2C_SCL": 4,
+        "BAT_PATH_EN": 2,
+        "EXT_PATH_EN": 2,
+        "CHARGE_PATH_EN": 2,
+        "DAP_DO": 2,
+        "DAP_SEL_A": 2,
+        "DAP_SEL_B": 2,
+        "DAP_REG_EN": 3,
+        "DAP_CLK_EN": 3,
+        "DAP_DI": 2,
+        "DAP_DO_EN": 3,
+        "DAP_RST": 2,
+        "DAP_CLK": 2,
+        "DAP_PWR_EN": 2,
+        "$4N5": 5,
+        "$4N4": 8,
+        "AIN1": 2,
+        "AIN2": 2,
+        "AIN3": 2,
+        "AIN4": 2,
+        "BAT_IN_P": 2,
+        "CHG_IN_P": 3,
+        "DUT_CHG_P": 2,
+        "$4N8": 3,
+        "$4N6": 2,
+        "$4N13": 8,
+        "$3N113": 3,
+        "$3N142": 2,
+        "$3N121": 3,
+        "$3N144": 2,
+        "$3N124": 3,
+        "$3N146": 2,
+        "$3N128": 3,
+        "$3N127": 2,
+        "$3N133": 3,
+        "$3N132": 2,
+        "$4N17": 3,
+        "$4N15": 2,
+        "EXT_IN_P": 2,
+        "$5N49": 3,
+        "$5N48": 2,
+        "$3N141": 2,
+        "$3N143": 2,
+        "$3N145": 2,
+        "$3N147": 2,
+        "$3N131": 2,
+        "KEY1_A": 2,
+        "KEY1_B": 2,
+        "KEY2_A": 2,
+        "KEY2_B": 2,
+        "KEY3_A": 2,
+        "KEY3_B": 2,
+        "KEY4_A": 2,
+        "KEY4_B": 2,
+        "KEY5_A": 2,
+        "KEY5_B": 2,
+        "DAP_VIO": 9,
+        "DAP_PG": 5,
+        "DAP_PS": 4,
+        "DAP_VINA": 4,
+        "DAP_VCC": 2,
+        "SWDIO": 3,
+        "SWCLK": 2,
+        "NRST": 2,
+        "DAP_LX1": 2,
+        "DAP_LX2": 2,
+        "DAP_RST_G": 3,
+        "DAP_RST_D": 2,
+        "DAP_PGATE": 3,
+        "DAP_PSW": 2,
+        "DAP_GA": 3,
+        "DAP_STEP_A": 3,
+        "DAP_GB": 3,
+        "DAP_STEP_B": 2,
+        "DAP_CLK_B": 2,
+        "DAP_DO_B": 2,
+        "DAP_FB": 5,
+        "CHG_CC1": 2,
+        "CHG_CC2": 2
+      },
+      "pad_center_distances": {
+        "SWCLK": {
+          "sum_mm": 12.719,
+          "segments_mm": {
+            "U4.38 - U21.5": 7.325,
+            "U21.8 - R87.1": 1.297,
+            "R87.2 - J19.4": 4.097
+          }
+        },
+        "SWDIO_read": {
+          "sum_mm": 14.037,
+          "segments_mm": {
+            "J19.3 - U21.1": 7.617,
+            "U21.4 - U4.33": 6.42
+          }
+        },
+        "SWDIO_write": {
+          "sum_mm": 18.775,
+          "segments_mm": {
+            "U4.23 - U22.3": 10.759,
+            "U22.4 - R88.1": 1.597,
+            "R88.2 - J19.3": 6.419
+          }
+        },
+        "UART_RX": {
+          "sum_mm": 58.659,
+          "segments_mm": {
+            "J18.2 - R80.1": 13.019,
+            "R80.2 - U17.2": 1.66,
+            "U17.4 - U4.8": 43.98
+          }
+        },
+        "UART_TX": {
+          "sum_mm": 31.99,
+          "segments_mm": {
+            "U4.22 - R79.1": 2.565,
+            "R79.2 - J18.1": 29.424
+          }
+        },
+        "CC1": {
+          "sum_mm": 2.062,
+          "segments_mm": {
+            "J12.A5 - R110.1": 2.062
+          }
+        },
+        "CC2": {
+          "sum_mm": 2.169,
+          "segments_mm": {
+            "J12.B5 - R111.1": 2.169
+          }
+        }
+      },
+      "cumind": {
+        "order": 15.6099,
+        "access": 76.112,
+        "two_pad_signals": 69
+      }
+    },
+    "B": {
+      "project": "AI_TOOL_IO_B",
+      "id": "8e98a3a506034ff309dcfd0f2442b64a152162d573b7fc926263b12226a8da20",
+      "pcb": "9443dd1f7dacbd7f",
+      "native": {
+        "file": "AI_TOOL_IO_B.epro2",
+        "sha256": "c42de2eb9408823a7092e398ebf7ce314e8f8be5576346e80a4c95277b58e0ec",
+        "size": 504273,
+        "crc_ok": true,
+        "position_pin_map_ok": true
+      },
+      "pcb_sha256": "9bf258bfde00121866eabe8898911109b0e61c1334db24db4fa2d25f9b79b1cb",
+      "schematics_sha256": {
+        "01-工具电源.esch2": "2623b5e675832d14693c6b0108301a8192fe86c8f54f4ba808649a1728464e98",
+        "02-主控与总线.esch2": "4eb9d1e99127dc45024e42c53b5c9945753f220124100cf5ff0bf96d226dde7a",
+        "03-五路按键.esch2": "8fe9aad7e92fd9995f4e9cabdb8fb729e92d2b1cc80b76cbe64fc41eceb59d04",
+        "04-主供电选择.esch2": "a6a8c7f3227627278b6ee97dd1050e841233545366e06d876d6b92f477e18235",
+        "05-独立充电.esch2": "726c12dc67157789ecbeb8d8ffc38f48b50094613d3c7393ec27c929fdcdc34b",
+        "06-电池端测量.esch2": "0fd2915a34f89cd842598134df079952f2afa2d6fd1e42805b6a92100ef45286",
+        "07-四路电压.esch2": "e830dd3a06d19d886b24974844a75068d74aab4cf0d72de342913cb81476d92d",
+        "08-目标串口.esch2": "5a9a356be61239ae9894f72e4cf116b125806b141c85fc3db9ea6c354ecbeb9f",
+        "09-SWD调试接口.esch2": "cf3d1d19a921091ebf164cae250319ffce482845f13b62cce0797194ef19fbe1"
+      },
+      "position_and_netlist_match": true,
+      "top_parts": 179,
+      "logical_pins": 534,
+      "footprint_pads": 542,
+      "ports": {
+        "J10": {
+          "2": "COMMON_GND",
+          "1": "EXT_IN_P"
+        },
+        "J11": {
+          "2": "COMMON_GND",
+          "1": "DUT_PWR_P"
+        },
+        "J12": {
+          "B8": "",
+          "A5": "CHG_CC1",
+          "B7": "",
+          "A6": "",
+          "A7": "",
+          "B6": "",
+          "A8": "",
+          "B5": "CHG_CC2",
+          "A1B12": "COMMON_GND",
+          "B1A12": "COMMON_GND",
+          "B4A9": "CHG_IN_P",
+          "A4B9": "CHG_IN_P",
+          "2": "COMMON_GND",
+          "1": "COMMON_GND",
+          "4": "COMMON_GND",
+          "3": "COMMON_GND"
+        },
+        "J13": {
+          "2": "COMMON_GND",
+          "1": "DUT_CHG_P"
+        },
+        "J14": {
+          "2": "COMMON_GND",
+          "1": "AIN1"
+        },
+        "J15": {
+          "2": "COMMON_GND",
+          "1": "AIN2"
+        },
+        "J16": {
+          "2": "COMMON_GND",
+          "1": "AIN3"
+        },
+        "J17": {
+          "2": "COMMON_GND",
+          "1": "AIN4"
+        },
+        "J18": {
+          "1": "TOOL_TX",
+          "2": "TOOL_RX",
+          "3": "COMMON_GND"
+        },
+        "J19": {
+          "1": "DAP_VCC",
+          "2": "COMMON_GND",
+          "3": "SWDIO",
+          "4": "SWCLK",
+          "5": "NRST"
+        },
+        "J2": {
+          "B8": "",
+          "A5": "TYPEC_CC1",
+          "B7": "USB_DM",
+          "A6": "USB_DP",
+          "A7": "USB_DM",
+          "B6": "USB_DP",
+          "A8": "",
+          "B5": "TYPEC_CC2",
+          "A1B12": "COMMON_GND",
+          "B1A12": "COMMON_GND",
+          "B4A9": "TYPEC_IN_5V",
+          "A4B9": "TYPEC_IN_5V",
+          "2": "COMMON_GND",
+          "1": "COMMON_GND",
+          "4": "COMMON_GND",
+          "3": "COMMON_GND"
+        },
+        "J4": {
+          "2": "KEY1_B",
+          "1": "KEY1_A"
+        },
+        "J5": {
+          "2": "KEY2_B",
+          "1": "KEY2_A"
+        },
+        "J6": {
+          "2": "KEY3_B",
+          "1": "KEY3_A"
+        },
+        "J7": {
+          "2": "KEY4_B",
+          "1": "KEY4_A"
+        },
+        "J8": {
+          "2": "KEY5_B",
+          "1": "KEY5_A"
+        },
+        "J9": {
+          "2": "COMMON_GND",
+          "1": "BAT_IN_P"
+        },
+        "R110": {
+          "2": "COMMON_GND",
+          "1": "CHG_CC1"
+        },
+        "R111": {
+          "2": "COMMON_GND",
+          "1": "CHG_CC2"
+        }
+      },
+      "board_mm": [
+        98,
+        93
+      ],
+      "all_pads_in_board": true,
+      "smallest_pad_edge_gap_mm": 1.155,
+      "body_pairs_within_0p11mm": [],
+      "different_part_pads_within_0p18mm": [],
+      "overhang_envelopes_mm": {
+        "J2": [
+          -0.51,
+          35.091,
+          7.708,
+          44.941
+        ],
+        "U4": [
+          7.899,
+          68.855,
+          26.899,
+          94.895
+        ],
+        "J12": [
+          76.575,
+          -4.51,
+          86.425,
+          3.708
+        ]
+      },
+      "header_envelope_gap_mm": 5.1,
+      "locked_lines_unchanged": 5,
+      "vias": 0,
+      "free_pads": 0,
+      "rules_equal_except_removed_DC_IN_5V_selector": true,
+      "pcb_format_lenient": {
+        "error": 0,
+        "warning": 15,
+        "info": 1,
+        "byCode": {
+          "SCHEMA_REQUIRED": 15,
+          "REF_UNVERIFIABLE": 1
+        }
+      },
+      "erc": {
+        "ATTRMATCHCODE": [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4",
+          "Q5",
+          "Q14"
+        ]
+      },
+      "drc": {
+        "Connection Error": {
+          "networks": 130,
+          "items": 527
+        }
+      },
+      "unrouted_by_net": {
+        "LDO_VIN": 6,
+        "TOOL_3V3": 36,
+        "COMMON_GND": 127,
+        "DUT_PWR_P": 3,
+        "$5N46": 8,
+        "$4N14": 6,
+        "$5N47": 3,
+        "TYPEC_IN_5V": 6,
+        "ESP_EN": 5,
+        "$6N43": 3,
+        "$6N39": 3,
+        "$7N189": 4,
+        "ADC_CH1": 3,
+        "$7N192": 4,
+        "ADC_CH2": 3,
+        "$7N195": 4,
+        "ADC_CH3": 3,
+        "$7N198": 4,
+        "ADC_CH4": 3,
+        "TYPEC_CC1": 2,
+        "USB_DM": 5,
+        "USB_DP": 5,
+        "TYPEC_CC2": 2,
+        "$2N97": 2,
+        "$2N96": 2,
+        "ESP_BOOT": 4,
+        "ESP_IO46_STRAP": 2,
+        "ESP_IO3_STRAP": 2,
+        "CONFIG_KEY": 4,
+        "STATUS_LED": 2,
+        "$6N40": 2,
+        "$6N47": 2,
+        "CURRENT_ALERT": 3,
+        "$7N201": 3,
+        "$7N202": 3,
+        "$7N203": 3,
+        "$7N204": 3,
+        "$8N36": 3,
+        "TOOL_TX": 2,
+        "DUT_UART_TX": 2,
+        "TOOL_RX": 2,
+        "I2C_SDA": 4,
+        "VSEL_P": 3,
+        "KEY1_CTRL": 2,
+        "KEY2_CTRL": 2,
+        "KEY3_CTRL": 2,
+        "KEY4_CTRL": 2,
+        "DUT_UART_RX": 2,
+        "KEY5_CTRL": 2,
+        "$2N148": 2,
+        "$2N150": 2,
+        "I2C_SCL": 4,
+        "BAT_PATH_EN": 2,
+        "EXT_PATH_EN": 2,
+        "CHARGE_PATH_EN": 2,
+        "DAP_DO": 2,
+        "DAP_SEL_A": 2,
+        "DAP_SEL_B": 2,
+        "DAP_REG_EN": 3,
+        "DAP_CLK_EN": 3,
+        "DAP_DI": 2,
+        "DAP_DO_EN": 3,
+        "DAP_RST": 2,
+        "DAP_CLK": 2,
+        "DAP_PWR_EN": 2,
+        "$4N5": 5,
+        "$4N4": 8,
+        "AIN1": 2,
+        "AIN2": 2,
+        "AIN3": 2,
+        "AIN4": 2,
+        "BAT_IN_P": 2,
+        "CHG_IN_P": 3,
+        "DUT_CHG_P": 2,
+        "$4N8": 3,
+        "$4N6": 2,
+        "$4N13": 8,
+        "$3N113": 3,
+        "$3N142": 2,
+        "$3N121": 3,
+        "$3N144": 2,
+        "$3N124": 3,
+        "$3N146": 2,
+        "$3N128": 3,
+        "$3N127": 2,
+        "$3N133": 3,
+        "$3N132": 2,
+        "$4N17": 3,
+        "$4N15": 2,
+        "EXT_IN_P": 2,
+        "$5N49": 3,
+        "$5N48": 2,
+        "$3N141": 2,
+        "$3N143": 2,
+        "$3N145": 2,
+        "$3N147": 2,
+        "$3N131": 2,
+        "KEY1_A": 2,
+        "KEY1_B": 2,
+        "KEY2_A": 2,
+        "KEY2_B": 2,
+        "KEY3_A": 2,
+        "KEY3_B": 2,
+        "KEY4_A": 2,
+        "KEY4_B": 2,
+        "KEY5_A": 2,
+        "KEY5_B": 2,
+        "DAP_VIO": 9,
+        "DAP_PG": 5,
+        "DAP_PS": 4,
+        "DAP_VINA": 4,
+        "DAP_VCC": 2,
+        "SWDIO": 3,
+        "SWCLK": 2,
+        "NRST": 2,
+        "DAP_LX1": 2,
+        "DAP_LX2": 2,
+        "DAP_RST_G": 3,
+        "DAP_RST_D": 2,
+        "DAP_PGATE": 3,
+        "DAP_PSW": 2,
+        "DAP_GA": 3,
+        "DAP_STEP_A": 3,
+        "DAP_GB": 3,
+        "DAP_STEP_B": 2,
+        "DAP_CLK_B": 2,
+        "DAP_DO_B": 2,
+        "DAP_FB": 5,
+        "CHG_CC1": 2,
+        "CHG_CC2": 2
+      },
+      "pad_center_distances": {
+        "SWCLK": {
+          "sum_mm": 37.531,
+          "segments_mm": {
+            "U4.38 - U21.5": 31.529,
+            "U21.8 - R87.1": 1.297,
+            "R87.2 - J19.4": 4.706
+          }
+        },
+        "SWDIO_read": {
+          "sum_mm": 36.181,
+          "segments_mm": {
+            "J19.3 - U21.1": 8.187,
+            "U21.4 - U4.33": 27.994
+          }
+        },
+        "SWDIO_write": {
+          "sum_mm": 18.641,
+          "segments_mm": {
+            "U4.23 - U22.3": 10.293,
+            "U22.4 - R88.1": 1.597,
+            "R88.2 - J19.3": 6.752
+          }
+        },
+        "UART_RX": {
+          "sum_mm": 33.279,
+          "segments_mm": {
+            "J18.2 - R80.1": 3.973,
+            "R80.2 - U17.2": 2.175,
+            "U17.4 - U4.8": 27.131
+          }
+        },
+        "UART_TX": {
+          "sum_mm": 22.93,
+          "segments_mm": {
+            "U4.22 - R79.1": 2.565,
+            "R79.2 - J18.1": 20.365
+          }
+        },
+        "CC1": {
+          "sum_mm": 2.062,
+          "segments_mm": {
+            "J12.A5 - R110.1": 2.062
+          }
+        },
+        "CC2": {
+          "sum_mm": 2.169,
+          "segments_mm": {
+            "J12.B5 - R111.1": 2.169
+          }
+        }
+      },
+      "cumind": {
+        "order": 15.3865,
+        "access": 75.109,
+        "two_pad_signals": 69
+      }
+    },
+    "C": {
+      "project": "AI_TOOL_IO_C",
+      "id": "d96c1238e86df035a0d7db790e1374970589c48da6b7c0480461e51599f0885d",
+      "pcb": "9443dd1f7dacbd7f",
+      "native": {
+        "file": "AI_TOOL_IO_C.epro2",
+        "sha256": "68f8def5b8ca94319d46da4549e8c2d499d690568e37f9db325ccb7f2fe800f1",
+        "size": 504331,
+        "crc_ok": true,
+        "position_pin_map_ok": true
+      },
+      "pcb_sha256": "9390165ad08e5ae795d0d8945055b79b243ae0b5c96cd286e2552ad7fcf0f73e",
+      "schematics_sha256": {
+        "01-工具电源.esch2": "2623b5e675832d14693c6b0108301a8192fe86c8f54f4ba808649a1728464e98",
+        "02-主控与总线.esch2": "4eb9d1e99127dc45024e42c53b5c9945753f220124100cf5ff0bf96d226dde7a",
+        "03-五路按键.esch2": "8fe9aad7e92fd9995f4e9cabdb8fb729e92d2b1cc80b76cbe64fc41eceb59d04",
+        "04-主供电选择.esch2": "a6a8c7f3227627278b6ee97dd1050e841233545366e06d876d6b92f477e18235",
+        "05-独立充电.esch2": "726c12dc67157789ecbeb8d8ffc38f48b50094613d3c7393ec27c929fdcdc34b",
+        "06-电池端测量.esch2": "0fd2915a34f89cd842598134df079952f2afa2d6fd1e42805b6a92100ef45286",
+        "07-四路电压.esch2": "e830dd3a06d19d886b24974844a75068d74aab4cf0d72de342913cb81476d92d",
+        "08-目标串口.esch2": "5a9a356be61239ae9894f72e4cf116b125806b141c85fc3db9ea6c354ecbeb9f",
+        "09-SWD调试接口.esch2": "cf3d1d19a921091ebf164cae250319ffce482845f13b62cce0797194ef19fbe1"
+      },
+      "position_and_netlist_match": true,
+      "top_parts": 179,
+      "logical_pins": 534,
+      "footprint_pads": 542,
+      "ports": {
+        "J10": {
+          "2": "COMMON_GND",
+          "1": "EXT_IN_P"
+        },
+        "J11": {
+          "2": "COMMON_GND",
+          "1": "DUT_PWR_P"
+        },
+        "J12": {
+          "B8": "",
+          "A5": "CHG_CC1",
+          "B7": "",
+          "A6": "",
+          "A7": "",
+          "B6": "",
+          "A8": "",
+          "B5": "CHG_CC2",
+          "A1B12": "COMMON_GND",
+          "B1A12": "COMMON_GND",
+          "B4A9": "CHG_IN_P",
+          "A4B9": "CHG_IN_P",
+          "2": "COMMON_GND",
+          "1": "COMMON_GND",
+          "4": "COMMON_GND",
+          "3": "COMMON_GND"
+        },
+        "J13": {
+          "2": "COMMON_GND",
+          "1": "DUT_CHG_P"
+        },
+        "J14": {
+          "2": "COMMON_GND",
+          "1": "AIN1"
+        },
+        "J15": {
+          "2": "COMMON_GND",
+          "1": "AIN2"
+        },
+        "J16": {
+          "2": "COMMON_GND",
+          "1": "AIN3"
+        },
+        "J17": {
+          "2": "COMMON_GND",
+          "1": "AIN4"
+        },
+        "J18": {
+          "1": "TOOL_TX",
+          "2": "TOOL_RX",
+          "3": "COMMON_GND"
+        },
+        "J19": {
+          "1": "DAP_VCC",
+          "2": "COMMON_GND",
+          "3": "SWDIO",
+          "4": "SWCLK",
+          "5": "NRST"
+        },
+        "J2": {
+          "B8": "",
+          "A5": "TYPEC_CC1",
+          "B7": "USB_DM",
+          "A6": "USB_DP",
+          "A7": "USB_DM",
+          "B6": "USB_DP",
+          "A8": "",
+          "B5": "TYPEC_CC2",
+          "A1B12": "COMMON_GND",
+          "B1A12": "COMMON_GND",
+          "B4A9": "TYPEC_IN_5V",
+          "A4B9": "TYPEC_IN_5V",
+          "2": "COMMON_GND",
+          "1": "COMMON_GND",
+          "4": "COMMON_GND",
+          "3": "COMMON_GND"
+        },
+        "J4": {
+          "2": "KEY1_B",
+          "1": "KEY1_A"
+        },
+        "J5": {
+          "2": "KEY2_B",
+          "1": "KEY2_A"
+        },
+        "J6": {
+          "2": "KEY3_B",
+          "1": "KEY3_A"
+        },
+        "J7": {
+          "2": "KEY4_B",
+          "1": "KEY4_A"
+        },
+        "J8": {
+          "2": "KEY5_B",
+          "1": "KEY5_A"
+        },
+        "J9": {
+          "2": "COMMON_GND",
+          "1": "BAT_IN_P"
+        },
+        "R110": {
+          "2": "COMMON_GND",
+          "1": "CHG_CC1"
+        },
+        "R111": {
+          "2": "COMMON_GND",
+          "1": "CHG_CC2"
+        }
+      },
+      "board_mm": [
+        98,
+        93
+      ],
+      "all_pads_in_board": true,
+      "smallest_pad_edge_gap_mm": 1.155,
+      "body_pairs_within_0p11mm": [],
+      "different_part_pads_within_0p18mm": [],
+      "overhang_envelopes_mm": {
+        "J2": [
+          -0.51,
+          35.091,
+          7.708,
+          44.941
+        ],
+        "U4": [
+          7.899,
+          68.855,
+          26.899,
+          94.895
+        ],
+        "J12": [
+          76.575,
+          -4.51,
+          86.425,
+          3.708
+        ]
+      },
+      "header_envelope_gap_mm": 2.56,
+      "locked_lines_unchanged": 5,
+      "vias": 0,
+      "free_pads": 0,
+      "rules_equal_except_removed_DC_IN_5V_selector": true,
+      "pcb_format_lenient": {
+        "error": 0,
+        "warning": 15,
+        "info": 1,
+        "byCode": {
+          "SCHEMA_REQUIRED": 15,
+          "REF_UNVERIFIABLE": 1
+        }
+      },
+      "erc": {
+        "ATTRMATCHCODE": [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4",
+          "Q5",
+          "Q14"
+        ]
+      },
+      "drc": {
+        "Connection Error": {
+          "networks": 130,
+          "items": 527
+        }
+      },
+      "unrouted_by_net": {
+        "LDO_VIN": 6,
+        "TOOL_3V3": 36,
+        "COMMON_GND": 127,
+        "DUT_PWR_P": 3,
+        "$5N46": 8,
+        "$4N14": 6,
+        "$5N47": 3,
+        "TYPEC_IN_5V": 6,
+        "ESP_EN": 5,
+        "$6N43": 3,
+        "$6N39": 3,
+        "$7N189": 4,
+        "ADC_CH1": 3,
+        "$7N192": 4,
+        "ADC_CH2": 3,
+        "$7N195": 4,
+        "ADC_CH3": 3,
+        "$7N198": 4,
+        "ADC_CH4": 3,
+        "TYPEC_CC1": 2,
+        "USB_DM": 5,
+        "USB_DP": 5,
+        "TYPEC_CC2": 2,
+        "$2N97": 2,
+        "$2N96": 2,
+        "ESP_BOOT": 4,
+        "ESP_IO46_STRAP": 2,
+        "ESP_IO3_STRAP": 2,
+        "CONFIG_KEY": 4,
+        "STATUS_LED": 2,
+        "$6N40": 2,
+        "$6N47": 2,
+        "CURRENT_ALERT": 3,
+        "$7N201": 3,
+        "$7N202": 3,
+        "$7N203": 3,
+        "$7N204": 3,
+        "$8N36": 3,
+        "TOOL_TX": 2,
+        "DUT_UART_TX": 2,
+        "TOOL_RX": 2,
+        "I2C_SDA": 4,
+        "VSEL_P": 3,
+        "KEY1_CTRL": 2,
+        "KEY2_CTRL": 2,
+        "KEY3_CTRL": 2,
+        "KEY4_CTRL": 2,
+        "DUT_UART_RX": 2,
+        "KEY5_CTRL": 2,
+        "$2N148": 2,
+        "$2N150": 2,
+        "I2C_SCL": 4,
+        "BAT_PATH_EN": 2,
+        "EXT_PATH_EN": 2,
+        "CHARGE_PATH_EN": 2,
+        "DAP_DO": 2,
+        "DAP_SEL_A": 2,
+        "DAP_SEL_B": 2,
+        "DAP_REG_EN": 3,
+        "DAP_CLK_EN": 3,
+        "DAP_DI": 2,
+        "DAP_DO_EN": 3,
+        "DAP_RST": 2,
+        "DAP_CLK": 2,
+        "DAP_PWR_EN": 2,
+        "$4N5": 5,
+        "$4N4": 8,
+        "AIN1": 2,
+        "AIN2": 2,
+        "AIN3": 2,
+        "AIN4": 2,
+        "BAT_IN_P": 2,
+        "CHG_IN_P": 3,
+        "DUT_CHG_P": 2,
+        "$4N8": 3,
+        "$4N6": 2,
+        "$4N13": 8,
+        "$3N113": 3,
+        "$3N142": 2,
+        "$3N121": 3,
+        "$3N144": 2,
+        "$3N124": 3,
+        "$3N146": 2,
+        "$3N128": 3,
+        "$3N127": 2,
+        "$3N133": 3,
+        "$3N132": 2,
+        "$4N17": 3,
+        "$4N15": 2,
+        "EXT_IN_P": 2,
+        "$5N49": 3,
+        "$5N48": 2,
+        "$3N141": 2,
+        "$3N143": 2,
+        "$3N145": 2,
+        "$3N147": 2,
+        "$3N131": 2,
+        "KEY1_A": 2,
+        "KEY1_B": 2,
+        "KEY2_A": 2,
+        "KEY2_B": 2,
+        "KEY3_A": 2,
+        "KEY3_B": 2,
+        "KEY4_A": 2,
+        "KEY4_B": 2,
+        "KEY5_A": 2,
+        "KEY5_B": 2,
+        "DAP_VIO": 9,
+        "DAP_PG": 5,
+        "DAP_PS": 4,
+        "DAP_VINA": 4,
+        "DAP_VCC": 2,
+        "SWDIO": 3,
+        "SWCLK": 2,
+        "NRST": 2,
+        "DAP_LX1": 2,
+        "DAP_LX2": 2,
+        "DAP_RST_G": 3,
+        "DAP_RST_D": 2,
+        "DAP_PGATE": 3,
+        "DAP_PSW": 2,
+        "DAP_GA": 3,
+        "DAP_STEP_A": 3,
+        "DAP_GB": 3,
+        "DAP_STEP_B": 2,
+        "DAP_CLK_B": 2,
+        "DAP_DO_B": 2,
+        "DAP_FB": 5,
+        "CHG_CC1": 2,
+        "CHG_CC2": 2
+      },
+      "pad_center_distances": {
+        "SWCLK": {
+          "sum_mm": 22.8,
+          "segments_mm": {
+            "U4.38 - U21.5": 16.798,
+            "U21.8 - R87.1": 1.297,
+            "R87.2 - J19.4": 4.706
+          }
+        },
+        "SWDIO_read": {
+          "sum_mm": 18.377,
+          "segments_mm": {
+            "J19.3 - U21.1": 8.187,
+            "U21.4 - U4.33": 10.191
+          }
+        },
+        "SWDIO_write": {
+          "sum_mm": 30.874,
+          "segments_mm": {
+            "U4.23 - U22.3": 22.526,
+            "U22.4 - R88.1": 1.597,
+            "R88.2 - J19.3": 6.752
+          }
+        },
+        "UART_RX": {
+          "sum_mm": 65.373,
+          "segments_mm": {
+            "J18.2 - R80.1": 19.066,
+            "R80.2 - U17.2": 3.908,
+            "U17.4 - U4.8": 42.399
+          }
+        },
+        "UART_TX": {
+          "sum_mm": 28.82,
+          "segments_mm": {
+            "U4.22 - R79.1": 2.565,
+            "R79.2 - J18.1": 26.255
+          }
+        },
+        "CC1": {
+          "sum_mm": 2.062,
+          "segments_mm": {
+            "J12.A5 - R110.1": 2.062
+          }
+        },
+        "CC2": {
+          "sum_mm": 2.169,
+          "segments_mm": {
+            "J12.B5 - R111.1": 2.169
+          }
+        }
+      },
+      "cumind": {
+        "order": 14.6212,
+        "access": 75.243,
+        "two_pad_signals": 69
+      }
+    },
+    "D": {
+      "project": "AI_TOOL_IO_D",
+      "id": "2308152abebf138c1184b55bc85e31890749a71fc65af7dc5a9765ce50f9d3b6",
+      "pcb": "9443dd1f7dacbd7f",
+      "native": {
+        "file": "AI_TOOL_IO_D.epro2",
+        "sha256": "e6eee430ae38562cd3dd524ce185eefa4a06b377613fe32a0f1c30e8086cf9ab",
+        "size": 504300,
+        "crc_ok": true,
+        "position_pin_map_ok": true
+      },
+      "pcb_sha256": "18c6aada66a5202bc0c4078fc4bae10f7a610dd96d1e234d2185de0462e28d67",
+      "schematics_sha256": {
+        "01-工具电源.esch2": "2623b5e675832d14693c6b0108301a8192fe86c8f54f4ba808649a1728464e98",
+        "02-主控与总线.esch2": "4eb9d1e99127dc45024e42c53b5c9945753f220124100cf5ff0bf96d226dde7a",
+        "03-五路按键.esch2": "8fe9aad7e92fd9995f4e9cabdb8fb729e92d2b1cc80b76cbe64fc41eceb59d04",
+        "04-主供电选择.esch2": "a6a8c7f3227627278b6ee97dd1050e841233545366e06d876d6b92f477e18235",
+        "05-独立充电.esch2": "726c12dc67157789ecbeb8d8ffc38f48b50094613d3c7393ec27c929fdcdc34b",
+        "06-电池端测量.esch2": "0fd2915a34f89cd842598134df079952f2afa2d6fd1e42805b6a92100ef45286",
+        "07-四路电压.esch2": "e830dd3a06d19d886b24974844a75068d74aab4cf0d72de342913cb81476d92d",
+        "08-目标串口.esch2": "5a9a356be61239ae9894f72e4cf116b125806b141c85fc3db9ea6c354ecbeb9f",
+        "09-SWD调试接口.esch2": "cf3d1d19a921091ebf164cae250319ffce482845f13b62cce0797194ef19fbe1"
+      },
+      "position_and_netlist_match": true,
+      "top_parts": 179,
+      "logical_pins": 534,
+      "footprint_pads": 542,
+      "ports": {
+        "J10": {
+          "2": "COMMON_GND",
+          "1": "EXT_IN_P"
+        },
+        "J11": {
+          "2": "COMMON_GND",
+          "1": "DUT_PWR_P"
+        },
+        "J12": {
+          "B8": "",
+          "A5": "CHG_CC1",
+          "B7": "",
+          "A6": "",
+          "A7": "",
+          "B6": "",
+          "A8": "",
+          "B5": "CHG_CC2",
+          "A1B12": "COMMON_GND",
+          "B1A12": "COMMON_GND",
+          "B4A9": "CHG_IN_P",
+          "A4B9": "CHG_IN_P",
+          "2": "COMMON_GND",
+          "1": "COMMON_GND",
+          "4": "COMMON_GND",
+          "3": "COMMON_GND"
+        },
+        "J13": {
+          "2": "COMMON_GND",
+          "1": "DUT_CHG_P"
+        },
+        "J14": {
+          "2": "COMMON_GND",
+          "1": "AIN1"
+        },
+        "J15": {
+          "2": "COMMON_GND",
+          "1": "AIN2"
+        },
+        "J16": {
+          "2": "COMMON_GND",
+          "1": "AIN3"
+        },
+        "J17": {
+          "2": "COMMON_GND",
+          "1": "AIN4"
+        },
+        "J18": {
+          "1": "TOOL_TX",
+          "2": "TOOL_RX",
+          "3": "COMMON_GND"
+        },
+        "J19": {
+          "1": "DAP_VCC",
+          "2": "COMMON_GND",
+          "3": "SWDIO",
+          "4": "SWCLK",
+          "5": "NRST"
+        },
+        "J2": {
+          "B8": "",
+          "A5": "TYPEC_CC1",
+          "B7": "USB_DM",
+          "A6": "USB_DP",
+          "A7": "USB_DM",
+          "B6": "USB_DP",
+          "A8": "",
+          "B5": "TYPEC_CC2",
+          "A1B12": "COMMON_GND",
+          "B1A12": "COMMON_GND",
+          "B4A9": "TYPEC_IN_5V",
+          "A4B9": "TYPEC_IN_5V",
+          "2": "COMMON_GND",
+          "1": "COMMON_GND",
+          "4": "COMMON_GND",
+          "3": "COMMON_GND"
+        },
+        "J4": {
+          "2": "KEY1_B",
+          "1": "KEY1_A"
+        },
+        "J5": {
+          "2": "KEY2_B",
+          "1": "KEY2_A"
+        },
+        "J6": {
+          "2": "KEY3_B",
+          "1": "KEY3_A"
+        },
+        "J7": {
+          "2": "KEY4_B",
+          "1": "KEY4_A"
+        },
+        "J8": {
+          "2": "KEY5_B",
+          "1": "KEY5_A"
+        },
+        "J9": {
+          "2": "COMMON_GND",
+          "1": "BAT_IN_P"
+        },
+        "R110": {
+          "2": "COMMON_GND",
+          "1": "CHG_CC1"
+        },
+        "R111": {
+          "2": "COMMON_GND",
+          "1": "CHG_CC2"
+        }
+      },
+      "board_mm": [
+        98,
+        93
+      ],
+      "all_pads_in_board": true,
+      "smallest_pad_edge_gap_mm": 1.155,
+      "body_pairs_within_0p11mm": [],
+      "different_part_pads_within_0p18mm": [],
+      "overhang_envelopes_mm": {
+        "J2": [
+          -0.51,
+          35.091,
+          7.708,
+          44.941
+        ],
+        "U4": [
+          7.899,
+          68.855,
+          26.899,
+          94.895
+        ],
+        "J12": [
+          76.575,
+          -4.51,
+          86.425,
+          3.708
+        ]
+      },
+      "header_envelope_gap_mm": 5.1,
+      "locked_lines_unchanged": 5,
+      "vias": 0,
+      "free_pads": 0,
+      "rules_equal_except_removed_DC_IN_5V_selector": true,
+      "pcb_format_lenient": {
+        "error": 0,
+        "warning": 15,
+        "info": 1,
+        "byCode": {
+          "SCHEMA_REQUIRED": 15,
+          "REF_UNVERIFIABLE": 1
+        }
+      },
+      "erc": {
+        "ATTRMATCHCODE": [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4",
+          "Q5",
+          "Q14"
+        ]
+      },
+      "drc": {
+        "Connection Error": {
+          "networks": 130,
+          "items": 527
+        }
+      },
+      "unrouted_by_net": {
+        "LDO_VIN": 6,
+        "TOOL_3V3": 36,
+        "COMMON_GND": 127,
+        "DUT_PWR_P": 3,
+        "$5N46": 8,
+        "$4N14": 6,
+        "$5N47": 3,
+        "TYPEC_IN_5V": 6,
+        "ESP_EN": 5,
+        "$6N43": 3,
+        "$6N39": 3,
+        "$7N189": 4,
+        "ADC_CH1": 3,
+        "$7N192": 4,
+        "ADC_CH2": 3,
+        "$7N195": 4,
+        "ADC_CH3": 3,
+        "$7N198": 4,
+        "ADC_CH4": 3,
+        "TYPEC_CC1": 2,
+        "USB_DM": 5,
+        "USB_DP": 5,
+        "TYPEC_CC2": 2,
+        "$2N97": 2,
+        "$2N96": 2,
+        "ESP_BOOT": 4,
+        "ESP_IO46_STRAP": 2,
+        "ESP_IO3_STRAP": 2,
+        "CONFIG_KEY": 4,
+        "STATUS_LED": 2,
+        "$6N40": 2,
+        "$6N47": 2,
+        "CURRENT_ALERT": 3,
+        "$7N201": 3,
+        "$7N202": 3,
+        "$7N203": 3,
+        "$7N204": 3,
+        "$8N36": 3,
+        "TOOL_TX": 2,
+        "DUT_UART_TX": 2,
+        "TOOL_RX": 2,
+        "I2C_SDA": 4,
+        "VSEL_P": 3,
+        "KEY1_CTRL": 2,
+        "KEY2_CTRL": 2,
+        "KEY3_CTRL": 2,
+        "KEY4_CTRL": 2,
+        "DUT_UART_RX": 2,
+        "KEY5_CTRL": 2,
+        "$2N148": 2,
+        "$2N150": 2,
+        "I2C_SCL": 4,
+        "BAT_PATH_EN": 2,
+        "EXT_PATH_EN": 2,
+        "CHARGE_PATH_EN": 2,
+        "DAP_DO": 2,
+        "DAP_SEL_A": 2,
+        "DAP_SEL_B": 2,
+        "DAP_REG_EN": 3,
+        "DAP_CLK_EN": 3,
+        "DAP_DI": 2,
+        "DAP_DO_EN": 3,
+        "DAP_RST": 2,
+        "DAP_CLK": 2,
+        "DAP_PWR_EN": 2,
+        "$4N5": 5,
+        "$4N4": 8,
+        "AIN1": 2,
+        "AIN2": 2,
+        "AIN3": 2,
+        "AIN4": 2,
+        "BAT_IN_P": 2,
+        "CHG_IN_P": 3,
+        "DUT_CHG_P": 2,
+        "$4N8": 3,
+        "$4N6": 2,
+        "$4N13": 8,
+        "$3N113": 3,
+        "$3N142": 2,
+        "$3N121": 3,
+        "$3N144": 2,
+        "$3N124": 3,
+        "$3N146": 2,
+        "$3N128": 3,
+        "$3N127": 2,
+        "$3N133": 3,
+        "$3N132": 2,
+        "$4N17": 3,
+        "$4N15": 2,
+        "EXT_IN_P": 2,
+        "$5N49": 3,
+        "$5N48": 2,
+        "$3N141": 2,
+        "$3N143": 2,
+        "$3N145": 2,
+        "$3N147": 2,
+        "$3N131": 2,
+        "KEY1_A": 2,
+        "KEY1_B": 2,
+        "KEY2_A": 2,
+        "KEY2_B": 2,
+        "KEY3_A": 2,
+        "KEY3_B": 2,
+        "KEY4_A": 2,
+        "KEY4_B": 2,
+        "KEY5_A": 2,
+        "KEY5_B": 2,
+        "DAP_VIO": 9,
+        "DAP_PG": 5,
+        "DAP_PS": 4,
+        "DAP_VINA": 4,
+        "DAP_VCC": 2,
+        "SWDIO": 3,
+        "SWCLK": 2,
+        "NRST": 2,
+        "DAP_LX1": 2,
+        "DAP_LX2": 2,
+        "DAP_RST_G": 3,
+        "DAP_RST_D": 2,
+        "DAP_PGATE": 3,
+        "DAP_PSW": 2,
+        "DAP_GA": 3,
+        "DAP_STEP_A": 3,
+        "DAP_GB": 3,
+        "DAP_STEP_B": 2,
+        "DAP_CLK_B": 2,
+        "DAP_DO_B": 2,
+        "DAP_FB": 5,
+        "CHG_CC1": 2,
+        "CHG_CC2": 2
+      },
+      "pad_center_distances": {
+        "SWCLK": {
+          "sum_mm": 22.465,
+          "segments_mm": {
+            "U4.38 - U21.5": 16.463,
+            "U21.8 - R87.1": 1.297,
+            "R87.2 - J19.4": 4.706
+          }
+        },
+        "SWDIO_read": {
+          "sum_mm": 24.267,
+          "segments_mm": {
+            "J19.3 - U21.1": 8.187,
+            "U21.4 - U4.33": 16.08
+          }
+        },
+        "SWDIO_write": {
+          "sum_mm": 29.343,
+          "segments_mm": {
+            "U4.23 - U22.3": 20.994,
+            "U22.4 - R88.1": 1.597,
+            "R88.2 - J19.3": 6.752
+          }
+        },
+        "UART_RX": {
+          "sum_mm": 54.3,
+          "segments_mm": {
+            "J18.2 - R80.1": 5.051,
+            "R80.2 - U17.2": 2.064,
+            "U17.4 - U4.8": 47.185
+          }
+        },
+        "UART_TX": {
+          "sum_mm": 42.141,
+          "segments_mm": {
+            "U4.22 - R79.1": 2.565,
+            "R79.2 - J18.1": 39.576
+          }
+        },
+        "CC1": {
+          "sum_mm": 2.062,
+          "segments_mm": {
+            "J12.A5 - R110.1": 2.062
+          }
+        },
+        "CC2": {
+          "sum_mm": 2.169,
+          "segments_mm": {
+            "J12.B5 - R111.1": 2.169
+          }
+        }
+      },
+      "cumind": {
+        "order": 15.7704,
+        "access": 75.73,
+        "two_pad_signals": 69
+      }
+    }
+  }
+}

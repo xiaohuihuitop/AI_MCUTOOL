@@ -20,3 +20,10 @@
 
 # AI:本批装配交付附逐文件SHA256，连同说明文件一起按原字节保存。
 /hardware/easyeda-local/assembly/** -text
+
+# AI:保持 A3.4 核验记录的 SHA256，以及历史快照和手焊包检出后的原始换行。
+/hardware/easyeda-cloud/A3.4云端同步核验.json text eol=lf
+/hardware/easyeda-cloud/connection-20261112.json text eol=crlf
+/hardware/versions/AI_TOOL_20261112-001655_已回板物料统一保存点.json text eol=crlf
+/hardware/easyeda-local/AI_TOOL_A3_3_20261228/手焊定位图.html text eol=crlf
+/hardware/easyeda-local/AI_TOOL_A3_3_20261228/核验/嘉立创原生物料表.tsv text eol=crlf

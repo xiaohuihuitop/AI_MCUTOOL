@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI TOOL · PCB 布局对比</title>
+<style>
+*{box-sizing:border-box}body{background:#0d121c;color:#f5f8fe;margin:0;font:15px/1.5 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}main{width:min(1500px,95vw);margin:auto;padding:30px 0}header,nav,.title,.foot,.bar{display:flex;align-items:center;justify-content:space-between;gap:14px}h1,h2,p{margin:0}h1{font-size:28px;font-weight:600;letter-spacing:.02em}h2{font-size:18px;font-weight:500}p,.foot{color:#b0c0d4}header p{margin:7px 0 16px}nav{justify-content:flex-start;flex-wrap:wrap;gap:5px}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}nav button,.bar button{border:1px solid #3e4c60;border-radius:6px;padding:7px 15px;background:transparent}button:hover,a:hover{color:#7ce7da}button[aria-pressed=true]{background:#d1f5f1;color:#123b39;border-color:transparent}
+section{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:10px auto 22px}article{min-width:0;overflow:hidden;border:1px solid #354457;background:#161f2c;border-radius:12px}.title{justify-content:flex-start;padding:14px 17px}.title b{font-size:21px;color:#79e7d9}em{font-style:normal;font-size:13px;color:#79e7d9;margin-left:auto}strong{color:#d7e4f1;font-weight:500}article button{display:block;background:#000;width:100%;border:0;padding:0;cursor:zoom-in;overflow:hidden}img{display:block;width:100%}.foot{padding:13px 17px;font-size:14px}.foot a{color:#7ce7da;white-space:nowrap}.notes{font-size:14px;color:#adbed5;padding-bottom:8px}dialog{background:black;width:98vw;height:98vh;max-width:none;max-height:none;padding:0;color:white;border:1px solid #43536a}dialog::backdrop{background:#070b12ea}.bar{padding:8px 15px;background:#151f2c;flex-wrap:wrap}.bar div{display:flex;gap:10px}.bar button{padding:3px 12px}.large{overflow:auto;max-height:calc(98vh - 56px);height:100%}.large img{height:100%;object-fit:contain;cursor:zoom-in}.large img.big{min-width:100%;width:auto;height:auto;cursor:zoom-out}
+@media(max-width:1010px){header{display:block}nav{margin-bottom:16px}h1{font-size:23px}h2{font-size:16px}.foot{display:block}.foot a{display:inline-block;margin-top:5px}}
+@media(max-width:720px){section{grid-template-columns:1fr}nav button{padding:6px 9px}main{width:92vw}h1{font-size:21px}}
+body.sheet main{padding:16px 0;width:1160px}body.sheet nav,body.sheet .foot,body.sheet .notes{display:none}body.sheet section{gap:12px;margin:0}body.sheet header{display:flex}body.sheet header p{margin:6px 0 13px}body.sheet .title{padding:7px 15px}body.sheet .title b{font-size:20px}body.sheet article button{height:456px}body.sheet img{object-fit:contain;height:100%}body.sheet .foot a{display:none}
+</style>
+<main>
+<header><div><h1>AI TOOL　整板布局对比</h1><p>98 × 90 mm　 /　181 颗器件　 /　正面装配　 /　未布线</p></div>
+<nav aria-label="视角"></nav></header>
+<section></section>
+<p class="notes">点击图片放大，按左右方向键切换方案。图像来自嘉立创专业版的 3D 预览。标注距离为 SWCLK 信号路径上三段焊盘中心直线距离之和，实际线长待布线后核对。</p>
+<p class="notes">右侧从上到下为 KEY1～5 和 AIN1～4。板正面朝向如图，采集端上方接地，下方接信号。天线伸出板边约 5.9 mm。九个端子采用 C9900094659，配套插头和接线空间仍需实物确认。</p>
+<p class="notes">仅供布局评审。保留原有 5 段锁定铜线，未新增布线，不能制板。详见 <a href="README.md">核验记录</a>。</p>
+</main>
+<dialog><div class="bar"><span></span><div><button id="prev">上一版</button><button id="next">下一版</button><button id="close">关闭 ×</button></div></div><div class="large"><img alt="大图"></div></dialog>
+<script>
+const cases=[
+['A','SWD 在主控右侧','时钟路径最短，三颗按键整体右移。','13.3'],
+['B','SWD 在主控下方','接线远离按键，时钟与回读路径较长。','38.5'],
+['C','SWD 沿顶边横排','调试线可向上出线，排针靠近复位键。','19.3'],
+['D','SWD 在按键右侧','按键仍靠近主控，调试信号需要跨过按键区。','22.5']]
+const views=[['front','正面'],['3D','立体'],['SWD','调试区'],['back','背面'],['PCB','PCB 画布']]
+const q=s=>document.querySelector(s),dlg=q('dialog'),big=q('.large img')
+let mode=0,index=0
+const params=new URLSearchParams(location.search)
+if(params.has('sheet'))document.body.className='sheet'
+function display(n){
+ mode=n
+ q('nav').innerHTML=views.map((v,i)=>'<button aria-pressed="'+(n===i)+'" onclick="display('+i+')">'+v[1]+'</button>').join('')
+ q('section').innerHTML=cases.map(([id,title,detail,len],i)=>'<article><div class="title"><b>'+id+'</b><h2>'+title+'</h2><em>'+(i===0?'推荐　':'')+'SWCLK　'+len+' mm</em></div><button onclick="openCase('+i+')"><img src="views/'+id+'/'+views[n][0]+'.png" alt="'+id+' 版'+views[n][1]+'"></button><div class="foot"><span>'+detail+'</span><a href="AI_TOOL_'+id+'.epro2" download>工程包 ↓</a></div></article>').join('')
+}
+function openCase(i){
+ index=(i+4)%4
+ const [id,title]=cases[index]
+ q('.bar span').textContent=id+'　'+title+'　 /　'+views[mode][1]
+ big.src='views/'+id+'/'+views[mode][0]+'.png'
+ big.className=''
+ if(!dlg.open)dlg.showModal()
+}
+big.onclick=()=>big.classList.toggle('big')
+q('#close').onclick=()=>dlg.close()
+q('#prev').onclick=()=>openCase(index-1)
+q('#next').onclick=()=>openCase(index+1)
+document.addEventListener('keydown',e=>{if(dlg.open && ['ArrowLeft','ArrowRight'].includes(e.key))openCase(index+(e.key==='ArrowRight'?1:-1))})
+display(Math.max(0,views.findIndex(v=>v[0]===params.get('view'))))
+</script>
+</html>

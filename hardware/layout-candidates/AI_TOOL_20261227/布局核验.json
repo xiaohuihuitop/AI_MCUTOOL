@@ -1,0 +1,994 @@
+{
+  "A": {
+    "project": "AI_TOOL_A",
+    "pcb": "9443dd1f7dacbd7f",
+    "date": "2026-12-27T15:38:14.905042+08:00",
+    "sha256": "92a59a70d009e45af39a3a9ff5e0498a86d206cdc28879e3ddfdfc981fd59d95",
+    "pcb_sha256": "45923c865083a7b801d37254e0cdecba7fdf82240946b642cf1797f9d18f10a3",
+    "size_mm": [
+      98,
+      90
+    ],
+    "parts": 181,
+    "side": "top",
+    "pins_match": 525,
+    "terminals": [
+      "J4",
+      "J5",
+      "J6",
+      "J7",
+      "J8",
+      "J14",
+      "J15",
+      "J16",
+      "J17"
+    ],
+    "supplier": "C9900094659",
+    "minimum_pad_to_edge_mm": 0.4,
+    "mechanical_overhang_mm": [
+      [
+        "U4",
+        [
+          7.9,
+          69.9,
+          26.9,
+          95.9
+        ]
+      ]
+    ],
+    "locked_lines": 5,
+    "vias": 0,
+    "erc": [
+      {
+        "type": "warn",
+        "rule": "ATTRMATCHCODE",
+        "primitives": [
+          {
+            "primitiveId": "1cbfae4824755100",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q1($3I97)"
+          },
+          {
+            "primitiveId": "0fcd567b089c8a43",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q2($3I99)"
+          },
+          {
+            "primitiveId": "81817391d5fed99c",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q3($3I101)"
+          },
+          {
+            "primitiveId": "fc932f1efb361ebd",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q4($3I103)"
+          },
+          {
+            "primitiveId": "aa3f927e5717227f",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q5($3I105)"
+          },
+          {
+            "primitiveId": "e74de296a196569e",
+            "sheet": "984a9bed1747817a",
+            "name": "Q14($5I44)"
+          }
+        ]
+      }
+    ],
+    "drc": {
+      "Connection Error": {
+        "LDO_VIN": 7,
+        "TOOL_3V3": 36,
+        "COMMON_GND": 134,
+        "DUT_PWR_P": 4,
+        "$5N46": 8,
+        "$4N14": 6,
+        "$5N47": 3,
+        "KEY1_B": 3,
+        "KEY1_A": 3,
+        "KEY2_B": 3,
+        "KEY2_A": 3,
+        "KEY3_B": 3,
+        "KEY3_A": 3,
+        "KEY4_B": 3,
+        "KEY4_A": 3,
+        "KEY5_B": 3,
+        "KEY5_A": 3,
+        "BAT_IN_P": 3,
+        "EXT_IN_P": 3,
+        "CHG_IN_P": 3,
+        "DUT_CHG_P": 3,
+        "AIN1": 3,
+        "AIN2": 3,
+        "AIN3": 3,
+        "AIN4": 3,
+        "DC_IN_5V": 6,
+        "TYPEC_IN_5V": 6,
+        "ESP_EN": 5,
+        "$6N43": 3,
+        "$6N39": 3,
+        "$7N189": 4,
+        "ADC_CH1": 3,
+        "$7N192": 4,
+        "ADC_CH2": 3,
+        "$7N195": 4,
+        "ADC_CH3": 3,
+        "$7N198": 4,
+        "ADC_CH4": 3,
+        "TYPEC_CC1": 2,
+        "USB_DM": 5,
+        "USB_DP": 5,
+        "TYPEC_CC2": 2,
+        "$2N97": 2,
+        "$2N96": 2,
+        "ESP_BOOT": 4,
+        "ESP_IO46_STRAP": 2,
+        "ESP_IO3_STRAP": 2,
+        "CONFIG_KEY": 4,
+        "STATUS_LED": 2,
+        "$6N40": 2,
+        "$6N47": 2,
+        "CURRENT_ALERT": 3,
+        "$7N201": 3,
+        "$7N202": 3,
+        "$7N203": 3,
+        "$7N204": 3,
+        "$8N36": 3,
+        "TOOL_TX": 2,
+        "DUT_UART_TX": 2,
+        "TOOL_RX": 2,
+        "I2C_SDA": 4,
+        "VSEL_P": 3,
+        "KEY1_CTRL": 2,
+        "KEY2_CTRL": 2,
+        "KEY3_CTRL": 2,
+        "KEY4_CTRL": 2,
+        "DUT_UART_RX": 2,
+        "KEY5_CTRL": 2,
+        "$2N148": 2,
+        "$2N150": 2,
+        "I2C_SCL": 4,
+        "BAT_PATH_EN": 2,
+        "EXT_PATH_EN": 2,
+        "CHARGE_PATH_EN": 2,
+        "DAP_DO": 2,
+        "DAP_SEL_A": 2,
+        "DAP_SEL_B": 2,
+        "DAP_REG_EN": 3,
+        "DAP_CLK_EN": 3,
+        "DAP_DI": 2,
+        "DAP_DO_EN": 3,
+        "DAP_RST": 2,
+        "DAP_CLK": 2,
+        "DAP_PWR_EN": 2,
+        "$4N5": 5,
+        "$4N4": 8,
+        "$4N8": 3,
+        "$4N6": 2,
+        "$4N13": 8,
+        "$3N113": 3,
+        "$3N142": 2,
+        "$3N121": 3,
+        "$3N144": 2,
+        "$3N124": 3,
+        "$3N146": 2,
+        "$3N128": 3,
+        "$3N127": 2,
+        "$3N133": 3,
+        "$3N132": 2,
+        "$4N17": 3,
+        "$4N15": 2,
+        "$5N49": 3,
+        "$5N48": 2,
+        "$3N141": 2,
+        "$3N143": 2,
+        "$3N145": 2,
+        "$3N147": 2,
+        "$3N131": 2,
+        "DAP_VIO": 9,
+        "DAP_PG": 5,
+        "DAP_PS": 4,
+        "DAP_VINA": 4,
+        "DAP_VCC": 2,
+        "SWDIO": 3,
+        "SWCLK": 2,
+        "NRST": 2,
+        "DAP_LX1": 2,
+        "DAP_LX2": 2,
+        "DAP_RST_G": 3,
+        "DAP_RST_D": 2,
+        "DAP_PGATE": 3,
+        "DAP_PSW": 2,
+        "DAP_GA": 3,
+        "DAP_STEP_A": 3,
+        "DAP_GB": 3,
+        "DAP_STEP_B": 2,
+        "DAP_CLK_B": 2,
+        "DAP_DO_B": 2,
+        "DAP_FB": 5
+      }
+    },
+    "format_lenient": {
+      "error": 0,
+      "warning": 15,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 15,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "pad_center_distances": {
+      "SWCLK": {
+        "total_mm": 13.328,
+        "segments_mm": {
+          "U4.38 - U21.5": 7.325,
+          "U21.8 - R87.1": 1.297,
+          "R87.2 - J19.4": 4.706
+        }
+      },
+      "SWDIO_read": {
+        "total_mm": 14.606,
+        "segments_mm": {
+          "J19.3 - U21.1": 8.187,
+          "U21.4 - U4.33": 6.42
+        }
+      },
+      "SWDIO_write": {
+        "total_mm": 19.108,
+        "segments_mm": {
+          "U4.23 - U22.3": 10.759,
+          "U22.4 - R88.1": 1.597,
+          "R88.2 - J19.3": 6.752
+        }
+      }
+    },
+    "order": 14.356,
+    "access": 72.764,
+    "signals": 53
+  },
+  "B": {
+    "project": "AI_TOOL_B",
+    "pcb": "9443dd1f7dacbd7f",
+    "date": "2026-12-27T15:38:15.454892+08:00",
+    "sha256": "b03fb6f2b44f7523312426f6ad2c3cc1d240a45c78b1feb93e2503ae65a83c11",
+    "pcb_sha256": "4d4a102a6bc0f994ba6e235d0d1648805ef65d1e1a8ee182f2dd1deb1eb95b5d",
+    "size_mm": [
+      98,
+      90
+    ],
+    "parts": 181,
+    "side": "top",
+    "pins_match": 525,
+    "terminals": [
+      "J4",
+      "J5",
+      "J6",
+      "J7",
+      "J8",
+      "J14",
+      "J15",
+      "J16",
+      "J17"
+    ],
+    "supplier": "C9900094659",
+    "minimum_pad_to_edge_mm": 0.4,
+    "mechanical_overhang_mm": [
+      [
+        "U4",
+        [
+          7.9,
+          69.9,
+          26.9,
+          95.9
+        ]
+      ]
+    ],
+    "locked_lines": 5,
+    "vias": 0,
+    "erc": [
+      {
+        "type": "warn",
+        "rule": "ATTRMATCHCODE",
+        "primitives": [
+          {
+            "primitiveId": "1cbfae4824755100",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q1($3I97)"
+          },
+          {
+            "primitiveId": "0fcd567b089c8a43",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q2($3I99)"
+          },
+          {
+            "primitiveId": "81817391d5fed99c",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q3($3I101)"
+          },
+          {
+            "primitiveId": "fc932f1efb361ebd",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q4($3I103)"
+          },
+          {
+            "primitiveId": "aa3f927e5717227f",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q5($3I105)"
+          },
+          {
+            "primitiveId": "e74de296a196569e",
+            "sheet": "984a9bed1747817a",
+            "name": "Q14($5I44)"
+          }
+        ]
+      }
+    ],
+    "drc": {
+      "Connection Error": {
+        "LDO_VIN": 7,
+        "TOOL_3V3": 36,
+        "COMMON_GND": 134,
+        "DUT_PWR_P": 4,
+        "$5N46": 8,
+        "$4N14": 6,
+        "$5N47": 3,
+        "KEY1_B": 3,
+        "KEY1_A": 3,
+        "KEY2_B": 3,
+        "KEY2_A": 3,
+        "KEY3_B": 3,
+        "KEY3_A": 3,
+        "KEY4_B": 3,
+        "KEY4_A": 3,
+        "KEY5_B": 3,
+        "KEY5_A": 3,
+        "BAT_IN_P": 3,
+        "EXT_IN_P": 3,
+        "CHG_IN_P": 3,
+        "DUT_CHG_P": 3,
+        "AIN1": 3,
+        "AIN2": 3,
+        "AIN3": 3,
+        "AIN4": 3,
+        "DC_IN_5V": 6,
+        "TYPEC_IN_5V": 6,
+        "ESP_EN": 5,
+        "$6N43": 3,
+        "$6N39": 3,
+        "$7N189": 4,
+        "ADC_CH1": 3,
+        "$7N192": 4,
+        "ADC_CH2": 3,
+        "$7N195": 4,
+        "ADC_CH3": 3,
+        "$7N198": 4,
+        "ADC_CH4": 3,
+        "TYPEC_CC1": 2,
+        "USB_DM": 5,
+        "USB_DP": 5,
+        "TYPEC_CC2": 2,
+        "$2N97": 2,
+        "$2N96": 2,
+        "ESP_BOOT": 4,
+        "ESP_IO46_STRAP": 2,
+        "ESP_IO3_STRAP": 2,
+        "CONFIG_KEY": 4,
+        "STATUS_LED": 2,
+        "$6N40": 2,
+        "$6N47": 2,
+        "CURRENT_ALERT": 3,
+        "$7N201": 3,
+        "$7N202": 3,
+        "$7N203": 3,
+        "$7N204": 3,
+        "$8N36": 3,
+        "TOOL_TX": 2,
+        "DUT_UART_TX": 2,
+        "TOOL_RX": 2,
+        "I2C_SDA": 4,
+        "VSEL_P": 3,
+        "KEY1_CTRL": 2,
+        "KEY2_CTRL": 2,
+        "KEY3_CTRL": 2,
+        "KEY4_CTRL": 2,
+        "DUT_UART_RX": 2,
+        "KEY5_CTRL": 2,
+        "$2N148": 2,
+        "$2N150": 2,
+        "I2C_SCL": 4,
+        "BAT_PATH_EN": 2,
+        "EXT_PATH_EN": 2,
+        "CHARGE_PATH_EN": 2,
+        "DAP_DO": 2,
+        "DAP_SEL_A": 2,
+        "DAP_SEL_B": 2,
+        "DAP_REG_EN": 3,
+        "DAP_CLK_EN": 3,
+        "DAP_DI": 2,
+        "DAP_DO_EN": 3,
+        "DAP_RST": 2,
+        "DAP_CLK": 2,
+        "DAP_PWR_EN": 2,
+        "$4N5": 5,
+        "$4N4": 8,
+        "$4N8": 3,
+        "$4N6": 2,
+        "$4N13": 8,
+        "$3N113": 3,
+        "$3N142": 2,
+        "$3N121": 3,
+        "$3N144": 2,
+        "$3N124": 3,
+        "$3N146": 2,
+        "$3N128": 3,
+        "$3N127": 2,
+        "$3N133": 3,
+        "$3N132": 2,
+        "$4N17": 3,
+        "$4N15": 2,
+        "$5N49": 3,
+        "$5N48": 2,
+        "$3N141": 2,
+        "$3N143": 2,
+        "$3N145": 2,
+        "$3N147": 2,
+        "$3N131": 2,
+        "DAP_VIO": 9,
+        "DAP_PG": 5,
+        "DAP_PS": 4,
+        "DAP_VINA": 4,
+        "DAP_VCC": 2,
+        "SWDIO": 3,
+        "SWCLK": 2,
+        "NRST": 2,
+        "DAP_LX1": 2,
+        "DAP_LX2": 2,
+        "DAP_RST_G": 3,
+        "DAP_RST_D": 2,
+        "DAP_PGATE": 3,
+        "DAP_PSW": 2,
+        "DAP_GA": 3,
+        "DAP_STEP_A": 3,
+        "DAP_GB": 3,
+        "DAP_STEP_B": 2,
+        "DAP_CLK_B": 2,
+        "DAP_DO_B": 2,
+        "DAP_FB": 5
+      }
+    },
+    "format_lenient": {
+      "error": 0,
+      "warning": 15,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 15,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "pad_center_distances": {
+      "SWCLK": {
+        "total_mm": 38.529,
+        "segments_mm": {
+          "U4.38 - U21.5": 32.527,
+          "U21.8 - R87.1": 1.297,
+          "R87.2 - J19.4": 4.706
+        }
+      },
+      "SWDIO_read": {
+        "total_mm": 37.178,
+        "segments_mm": {
+          "J19.3 - U21.1": 8.187,
+          "U21.4 - U4.33": 28.991
+        }
+      },
+      "SWDIO_write": {
+        "total_mm": 19.576,
+        "segments_mm": {
+          "U4.23 - U22.3": 11.227,
+          "U22.4 - R88.1": 1.597,
+          "R88.2 - J19.3": 6.752
+        }
+      }
+    },
+    "order": 14.146,
+    "access": 71.076,
+    "signals": 53
+  },
+  "C": {
+    "project": "AI_TOOL_C",
+    "pcb": "9443dd1f7dacbd7f",
+    "date": "2026-12-27T15:38:16.019023+08:00",
+    "sha256": "e67e3e100e1a834c921c61581ede94beca2367986576d386d5a64cb5b7c5c106",
+    "pcb_sha256": "efd984acb05f06b63119eefcb1216328a13d45284948d93a8d5e035ce1e11e88",
+    "size_mm": [
+      98,
+      90
+    ],
+    "parts": 181,
+    "side": "top",
+    "pins_match": 525,
+    "terminals": [
+      "J4",
+      "J5",
+      "J6",
+      "J7",
+      "J8",
+      "J14",
+      "J15",
+      "J16",
+      "J17"
+    ],
+    "supplier": "C9900094659",
+    "minimum_pad_to_edge_mm": 0.4,
+    "mechanical_overhang_mm": [
+      [
+        "U4",
+        [
+          7.9,
+          69.9,
+          26.9,
+          95.9
+        ]
+      ]
+    ],
+    "locked_lines": 5,
+    "vias": 0,
+    "erc": [
+      {
+        "type": "warn",
+        "rule": "ATTRMATCHCODE",
+        "primitives": [
+          {
+            "primitiveId": "1cbfae4824755100",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q1($3I97)"
+          },
+          {
+            "primitiveId": "0fcd567b089c8a43",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q2($3I99)"
+          },
+          {
+            "primitiveId": "81817391d5fed99c",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q3($3I101)"
+          },
+          {
+            "primitiveId": "fc932f1efb361ebd",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q4($3I103)"
+          },
+          {
+            "primitiveId": "aa3f927e5717227f",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q5($3I105)"
+          },
+          {
+            "primitiveId": "e74de296a196569e",
+            "sheet": "984a9bed1747817a",
+            "name": "Q14($5I44)"
+          }
+        ]
+      }
+    ],
+    "drc": {
+      "Connection Error": {
+        "LDO_VIN": 7,
+        "TOOL_3V3": 36,
+        "COMMON_GND": 134,
+        "DUT_PWR_P": 4,
+        "$5N46": 8,
+        "$4N14": 6,
+        "$5N47": 3,
+        "KEY1_B": 3,
+        "KEY1_A": 3,
+        "KEY2_B": 3,
+        "KEY2_A": 3,
+        "KEY3_B": 3,
+        "KEY3_A": 3,
+        "KEY4_B": 3,
+        "KEY4_A": 3,
+        "KEY5_B": 3,
+        "KEY5_A": 3,
+        "BAT_IN_P": 3,
+        "EXT_IN_P": 3,
+        "CHG_IN_P": 3,
+        "DUT_CHG_P": 3,
+        "AIN1": 3,
+        "AIN2": 3,
+        "AIN3": 3,
+        "AIN4": 3,
+        "DC_IN_5V": 6,
+        "TYPEC_IN_5V": 6,
+        "ESP_EN": 5,
+        "$6N43": 3,
+        "$6N39": 3,
+        "$7N189": 4,
+        "ADC_CH1": 3,
+        "$7N192": 4,
+        "ADC_CH2": 3,
+        "$7N195": 4,
+        "ADC_CH3": 3,
+        "$7N198": 4,
+        "ADC_CH4": 3,
+        "TYPEC_CC1": 2,
+        "USB_DM": 5,
+        "USB_DP": 5,
+        "TYPEC_CC2": 2,
+        "$2N97": 2,
+        "$2N96": 2,
+        "ESP_BOOT": 4,
+        "ESP_IO46_STRAP": 2,
+        "ESP_IO3_STRAP": 2,
+        "CONFIG_KEY": 4,
+        "STATUS_LED": 2,
+        "$6N40": 2,
+        "$6N47": 2,
+        "CURRENT_ALERT": 3,
+        "$7N201": 3,
+        "$7N202": 3,
+        "$7N203": 3,
+        "$7N204": 3,
+        "$8N36": 3,
+        "TOOL_TX": 2,
+        "DUT_UART_TX": 2,
+        "TOOL_RX": 2,
+        "I2C_SDA": 4,
+        "VSEL_P": 3,
+        "KEY1_CTRL": 2,
+        "KEY2_CTRL": 2,
+        "KEY3_CTRL": 2,
+        "KEY4_CTRL": 2,
+        "DUT_UART_RX": 2,
+        "KEY5_CTRL": 2,
+        "$2N148": 2,
+        "$2N150": 2,
+        "I2C_SCL": 4,
+        "BAT_PATH_EN": 2,
+        "EXT_PATH_EN": 2,
+        "CHARGE_PATH_EN": 2,
+        "DAP_DO": 2,
+        "DAP_SEL_A": 2,
+        "DAP_SEL_B": 2,
+        "DAP_REG_EN": 3,
+        "DAP_CLK_EN": 3,
+        "DAP_DI": 2,
+        "DAP_DO_EN": 3,
+        "DAP_RST": 2,
+        "DAP_CLK": 2,
+        "DAP_PWR_EN": 2,
+        "$4N5": 5,
+        "$4N4": 8,
+        "$4N8": 3,
+        "$4N6": 2,
+        "$4N13": 8,
+        "$3N113": 3,
+        "$3N142": 2,
+        "$3N121": 3,
+        "$3N144": 2,
+        "$3N124": 3,
+        "$3N146": 2,
+        "$3N128": 3,
+        "$3N127": 2,
+        "$3N133": 3,
+        "$3N132": 2,
+        "$4N17": 3,
+        "$4N15": 2,
+        "$5N49": 3,
+        "$5N48": 2,
+        "$3N141": 2,
+        "$3N143": 2,
+        "$3N145": 2,
+        "$3N147": 2,
+        "$3N131": 2,
+        "DAP_VIO": 9,
+        "DAP_PG": 5,
+        "DAP_PS": 4,
+        "DAP_VINA": 4,
+        "DAP_VCC": 2,
+        "SWDIO": 3,
+        "SWCLK": 2,
+        "NRST": 2,
+        "DAP_LX1": 2,
+        "DAP_LX2": 2,
+        "DAP_RST_G": 3,
+        "DAP_RST_D": 2,
+        "DAP_PGATE": 3,
+        "DAP_PSW": 2,
+        "DAP_GA": 3,
+        "DAP_STEP_A": 3,
+        "DAP_GB": 3,
+        "DAP_STEP_B": 2,
+        "DAP_CLK_B": 2,
+        "DAP_DO_B": 2,
+        "DAP_FB": 5
+      }
+    },
+    "format_lenient": {
+      "error": 0,
+      "warning": 15,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 15,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "pad_center_distances": {
+      "SWCLK": {
+        "total_mm": 19.324,
+        "segments_mm": {
+          "U4.38 - U21.5": 13.322,
+          "U21.8 - R87.1": 1.297,
+          "R87.2 - J19.4": 4.706
+        }
+      },
+      "SWDIO_read": {
+        "total_mm": 15.941,
+        "segments_mm": {
+          "J19.3 - U21.1": 8.187,
+          "U21.4 - U4.33": 7.754
+        }
+      },
+      "SWDIO_write": {
+        "total_mm": 31.689,
+        "segments_mm": {
+          "U4.23 - U22.3": 23.341,
+          "U22.4 - R88.1": 1.597,
+          "R88.2 - J19.3": 6.752
+        }
+      }
+    },
+    "order": 14.177,
+    "access": 72.01,
+    "signals": 53
+  },
+  "D": {
+    "project": "AI_TOOL_D",
+    "pcb": "9443dd1f7dacbd7f",
+    "date": "2026-12-27T15:38:16.548647+08:00",
+    "sha256": "790801915dc155346524a1bbe674b18793263c6c2d3a0b61f29948e0a1f7c169",
+    "pcb_sha256": "b018b279f1d6e7cabf7fe0d6c1ba08e7619cf79c51d3782af03515aa87f49453",
+    "size_mm": [
+      98,
+      90
+    ],
+    "parts": 181,
+    "side": "top",
+    "pins_match": 525,
+    "terminals": [
+      "J4",
+      "J5",
+      "J6",
+      "J7",
+      "J8",
+      "J14",
+      "J15",
+      "J16",
+      "J17"
+    ],
+    "supplier": "C9900094659",
+    "minimum_pad_to_edge_mm": 0.4,
+    "mechanical_overhang_mm": [
+      [
+        "U4",
+        [
+          7.9,
+          69.9,
+          26.9,
+          95.9
+        ]
+      ]
+    ],
+    "locked_lines": 5,
+    "vias": 0,
+    "erc": [
+      {
+        "type": "warn",
+        "rule": "ATTRMATCHCODE",
+        "primitives": [
+          {
+            "primitiveId": "1cbfae4824755100",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q1($3I97)"
+          },
+          {
+            "primitiveId": "0fcd567b089c8a43",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q2($3I99)"
+          },
+          {
+            "primitiveId": "81817391d5fed99c",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q3($3I101)"
+          },
+          {
+            "primitiveId": "fc932f1efb361ebd",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q4($3I103)"
+          },
+          {
+            "primitiveId": "aa3f927e5717227f",
+            "sheet": "8acf11b5cb7fef5d",
+            "name": "Q5($3I105)"
+          },
+          {
+            "primitiveId": "e74de296a196569e",
+            "sheet": "984a9bed1747817a",
+            "name": "Q14($5I44)"
+          }
+        ]
+      }
+    ],
+    "drc": {
+      "Connection Error": {
+        "LDO_VIN": 7,
+        "TOOL_3V3": 36,
+        "COMMON_GND": 134,
+        "DUT_PWR_P": 4,
+        "$5N46": 8,
+        "$4N14": 6,
+        "$5N47": 3,
+        "KEY1_B": 3,
+        "KEY1_A": 3,
+        "KEY2_B": 3,
+        "KEY2_A": 3,
+        "KEY3_B": 3,
+        "KEY3_A": 3,
+        "KEY4_B": 3,
+        "KEY4_A": 3,
+        "KEY5_B": 3,
+        "KEY5_A": 3,
+        "BAT_IN_P": 3,
+        "EXT_IN_P": 3,
+        "CHG_IN_P": 3,
+        "DUT_CHG_P": 3,
+        "AIN1": 3,
+        "AIN2": 3,
+        "AIN3": 3,
+        "AIN4": 3,
+        "DC_IN_5V": 6,
+        "TYPEC_IN_5V": 6,
+        "ESP_EN": 5,
+        "$6N43": 3,
+        "$6N39": 3,
+        "$7N189": 4,
+        "ADC_CH1": 3,
+        "$7N192": 4,
+        "ADC_CH2": 3,
+        "$7N195": 4,
+        "ADC_CH3": 3,
+        "$7N198": 4,
+        "ADC_CH4": 3,
+        "TYPEC_CC1": 2,
+        "USB_DM": 5,
+        "USB_DP": 5,
+        "TYPEC_CC2": 2,
+        "$2N97": 2,
+        "$2N96": 2,
+        "ESP_BOOT": 4,
+        "ESP_IO46_STRAP": 2,
+        "ESP_IO3_STRAP": 2,
+        "CONFIG_KEY": 4,
+        "STATUS_LED": 2,
+        "$6N40": 2,
+        "$6N47": 2,
+        "CURRENT_ALERT": 3,
+        "$7N201": 3,
+        "$7N202": 3,
+        "$7N203": 3,
+        "$7N204": 3,
+        "$8N36": 3,
+        "TOOL_TX": 2,
+        "DUT_UART_TX": 2,
+        "TOOL_RX": 2,
+        "I2C_SDA": 4,
+        "VSEL_P": 3,
+        "KEY1_CTRL": 2,
+        "KEY2_CTRL": 2,
+        "KEY3_CTRL": 2,
+        "KEY4_CTRL": 2,
+        "DUT_UART_RX": 2,
+        "KEY5_CTRL": 2,
+        "$2N148": 2,
+        "$2N150": 2,
+        "I2C_SCL": 4,
+        "BAT_PATH_EN": 2,
+        "EXT_PATH_EN": 2,
+        "CHARGE_PATH_EN": 2,
+        "DAP_DO": 2,
+        "DAP_SEL_A": 2,
+        "DAP_SEL_B": 2,
+        "DAP_REG_EN": 3,
+        "DAP_CLK_EN": 3,
+        "DAP_DI": 2,
+        "DAP_DO_EN": 3,
+        "DAP_RST": 2,
+        "DAP_CLK": 2,
+        "DAP_PWR_EN": 2,
+        "$4N5": 5,
+        "$4N4": 8,
+        "$4N8": 3,
+        "$4N6": 2,
+        "$4N13": 8,
+        "$3N113": 3,
+        "$3N142": 2,
+        "$3N121": 3,
+        "$3N144": 2,
+        "$3N124": 3,
+        "$3N146": 2,
+        "$3N128": 3,
+        "$3N127": 2,
+        "$3N133": 3,
+        "$3N132": 2,
+        "$4N17": 3,
+        "$4N15": 2,
+        "$5N49": 3,
+        "$5N48": 2,
+        "$3N141": 2,
+        "$3N143": 2,
+        "$3N145": 2,
+        "$3N147": 2,
+        "$3N131": 2,
+        "DAP_VIO": 9,
+        "DAP_PG": 5,
+        "DAP_PS": 4,
+        "DAP_VINA": 4,
+        "DAP_VCC": 2,
+        "SWDIO": 3,
+        "SWCLK": 2,
+        "NRST": 2,
+        "DAP_LX1": 2,
+        "DAP_LX2": 2,
+        "DAP_RST_G": 3,
+        "DAP_RST_D": 2,
+        "DAP_PGATE": 3,
+        "DAP_PSW": 2,
+        "DAP_GA": 3,
+        "DAP_STEP_A": 3,
+        "DAP_GB": 3,
+        "DAP_STEP_B": 2,
+        "DAP_CLK_B": 2,
+        "DAP_DO_B": 2,
+        "DAP_FB": 5
+      }
+    },
+    "format_lenient": {
+      "error": 0,
+      "warning": 15,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 15,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "pad_center_distances": {
+      "SWCLK": {
+        "total_mm": 22.465,
+        "segments_mm": {
+          "U4.38 - U21.5": 16.463,
+          "U21.8 - R87.1": 1.297,
+          "R87.2 - J19.4": 4.706
+        }
+      },
+      "SWDIO_read": {
+        "total_mm": 24.267,
+        "segments_mm": {
+          "J19.3 - U21.1": 8.187,
+          "U21.4 - U4.33": 16.08
+        }
+      },
+      "SWDIO_write": {
+        "total_mm": 29.343,
+        "segments_mm": {
+          "U4.23 - U22.3": 20.994,
+          "U22.4 - R88.1": 1.597,
+          "R88.2 - J19.3": 6.752
+        }
+      }
+    },
+    "order": 14.371,
+    "access": 72.24,
+    "signals": 53
+  }
+}

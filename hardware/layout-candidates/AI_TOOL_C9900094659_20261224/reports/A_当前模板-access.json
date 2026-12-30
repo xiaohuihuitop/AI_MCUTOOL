@@ -1,0 +1,1330 @@
+{
+  "version": "V11",
+  "checkpoint": "e31c9a5b5e09fee573932b57c3c72b7364564f791992ce0a16becaaf34c92332",
+  "backend": {
+    "mode": "cpu",
+    "runtime": {
+      "backend": "cpu",
+      "precision": "float64"
+    },
+    "openclLoaded": false
+  },
+  "boards": [
+    {
+      "id": "9443dd1f7dacbd7f",
+      "name": "9443dd1f7dacbd7f",
+      "routability11": {
+        "count": 36,
+        "score": 74.813,
+        "meanExtraViaRisk": 0.260268,
+        "meanDetourRisk": 0.239261,
+        "stage": "placementOnly",
+        "scope": "two-pad inter-component signals",
+        "comparable": "same netlist and stack only",
+        "featuresFromCopper": false,
+        "paired": {
+          "count": 0,
+          "score": null,
+          "meanExtraViaRisk": null,
+          "meanDetourRisk": null
+        },
+        "interconnects": [],
+        "nets": {
+          "CHARGE_PATH_EN": {
+            "span45Mm": 60.29553,
+            "minimumVias": 0,
+            "pins": [
+              "R35.1",
+              "U4.21"
+            ],
+            "xyMm": [
+              [
+                55.380636,
+                9.779
+              ],
+              [
+                18.034000000000002,
+                54.605047
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              12,
+              5
+            ],
+            "bestPathObstacles": [
+              "LED2.1",
+              "U17.2",
+              "U17.3",
+              "U3.2",
+              "U4.22"
+            ],
+            "exitPadHits": [
+              0,
+              1
+            ],
+            "chordCrossings": 3,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.67451,
+            "detour": 0.332031
+          },
+          "KEY5_CTRL": {
+            "span45Mm": 53.23097,
+            "minimumVias": 0,
+            "pins": [
+              "R25.1",
+              "U4.12"
+            ],
+            "xyMm": [
+              [
+                56.99948213999999,
+                46.642512759999995
+              ],
+              [
+                8.648954000000002,
+                58.424953
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              3,
+              5
+            ],
+            "bestPathObstacles": [
+              "SW2.3",
+              "SW2.4",
+              "U4.29"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 2,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.66031,
+            "detour": 0.240618
+          },
+          "DUT_UART_TX": {
+            "span45Mm": 29.60205,
+            "minimumVias": 0,
+            "pins": [
+              "R79.1",
+              "U4.22"
+            ],
+            "xyMm": [
+              [
+                30.75463496,
+                29.74600096
+              ],
+              [
+                19.304000000000002,
+                54.605047
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              1,
+              6
+            ],
+            "bestPathObstacles": [
+              "D2.2"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 4,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.624312,
+            "detour": 0.280085
+          },
+          "BAT_PATH_EN": {
+            "span45Mm": 28.91724,
+            "minimumVias": 0,
+            "pins": [
+              "R28.1",
+              "U4.19"
+            ],
+            "xyMm": [
+              [
+                30.742635999999997,
+                32.004
+              ],
+              [
+                15.494000000000002,
+                54.605047
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              2,
+              5
+            ],
+            "bestPathObstacles": [
+              "D2.1",
+              "R2.1"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 3,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.60041,
+            "detour": 0.285283
+          },
+          "KEY4_CTRL": {
+            "span45Mm": 53.58413,
+            "minimumVias": 0,
+            "pins": [
+              "R22.1",
+              "U4.7"
+            ],
+            "xyMm": [
+              [
+                57.00087914,
+                52.143289159999995
+              ],
+              [
+                8.648954000000002,
+                64.774953
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              4,
+              7
+            ],
+            "bestPathObstacles": [
+              "U4.34",
+              "U4.41"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.652863,
+            "detour": 0.196622
+          },
+          "KEY3_CTRL": {
+            "span45Mm": 51.83211,
+            "minimumVias": 0,
+            "pins": [
+              "R19.1",
+              "U4.6"
+            ],
+            "xyMm": [
+              [
+                57.00077754,
+                57.64279302
+              ],
+              [
+                8.648954000000002,
+                66.04495299999999
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              6,
+              2
+            ],
+            "bestPathObstacles": [
+              "U4.28",
+              "U4.7"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.608378,
+            "detour": 0.199018
+          },
+          "DUT_UART_RX": {
+            "span45Mm": 41.93976,
+            "minimumVias": 0,
+            "pins": [
+              "U17.4",
+              "U4.8"
+            ],
+            "xyMm": [
+              [
+                39.146099,
+                35.88004
+              ],
+              [
+                8.648954000000002,
+                63.504953
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              7,
+              6
+            ],
+            "bestPathObstacles": [
+              "LED2.1",
+              "U17.3",
+              "U3.2",
+              "U4.20",
+              "U4.21",
+              "U4.9"
+            ],
+            "exitPadHits": [
+              0,
+              1
+            ],
+            "chordCrossings": 3,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.566259,
+            "detour": 0.200362
+          },
+          "KEY1_CTRL": {
+            "span45Mm": 48.37504,
+            "minimumVias": 0,
+            "pins": [
+              "R13.1",
+              "U4.4"
+            ],
+            "xyMm": [
+              [
+                57.00047274,
+                68.64173978000001
+              ],
+              [
+                8.648954000000002,
+                68.584953
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              3,
+              3
+            ],
+            "bestPathObstacles": [
+              "SW1.1",
+              "SW1.2",
+              "U4.37"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.54633,
+            "detour": 0.223772
+          },
+          "EXT_PATH_EN": {
+            "span45Mm": 29.1448,
+            "minimumVias": 0,
+            "pins": [
+              "R31.1",
+              "U4.20"
+            ],
+            "xyMm": [
+              [
+                21.217636,
+                27.305
+              ],
+              [
+                16.764,
+                54.605047
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              3,
+              3
+            ],
+            "bestPathObstacles": [
+              "C1.2",
+              "C2.1",
+              "D1.2"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.513484,
+            "detour": 0.270151
+          },
+          "STATUS_LED": {
+            "span45Mm": 18.88395,
+            "minimumVias": 0,
+            "pins": [
+              "R11.1",
+              "U4.9"
+            ],
+            "xyMm": [
+              [
+                23.135635719999996,
+                51.61900014
+              ],
+              [
+                8.648954000000002,
+                62.234953
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              2,
+              3
+            ],
+            "bestPathObstacles": [
+              "U4.22",
+              "U4.23"
+            ],
+            "exitPadHits": [
+              0,
+              1
+            ],
+            "chordCrossings": 3,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.441999,
+            "detour": 0.376735
+          },
+          "KEY2_CTRL": {
+            "span45Mm": 50.08002,
+            "minimumVias": 0,
+            "pins": [
+              "R16.1",
+              "U4.5"
+            ],
+            "xyMm": [
+              [
+                57.00057433999999,
+                63.14223592
+              ],
+              [
+                8.648954000000002,
+                67.314953
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              1,
+              5
+            ],
+            "bestPathObstacles": [
+              "U4.36"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.553788,
+            "detour": 0.202926
+          },
+          "TOOL_TX": {
+            "span45Mm": 58.71466,
+            "minimumVias": 0,
+            "pins": [
+              "J18.1",
+              "R79.2"
+            ],
+            "xyMm": [
+              [
+                81.77800002,
+                7.54000016
+              ],
+              [
+                32.26136296,
+                29.74600096
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              8,
+              12
+            ],
+            "bestPathObstacles": [
+              "C13.2",
+              "J17.2",
+              "R63.1",
+              "R63.2",
+              "R67.2",
+              "U13.4",
+              "U13.7",
+              "U18.1"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 2,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.379993,
+            "detour": 0.344799
+          },
+          "TYPEC_CC2": {
+            "span45Mm": 6.47456,
+            "minimumVias": 0,
+            "pins": [
+              "J2.B5",
+              "R4.1"
+            ],
+            "xyMm": [
+              [
+                7.76008608,
+                38.26594074
+              ],
+              [
+                12.999999399999998,
+                41.24663582
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              3,
+              1
+            ],
+            "bestPathObstacles": [
+              "D5.1"
+            ],
+            "exitPadHits": [
+              1,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.275593,
+            "detour": 0.363307
+          },
+          "TOOL_RX": {
+            "span45Mm": 56.74741,
+            "minimumVias": 0,
+            "pins": [
+              "J18.2",
+              "R80.1"
+            ],
+            "xyMm": [
+              [
+                81.77800002,
+                5.00000016
+              ],
+              [
+                36.21345818,
+                31.99783288
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              8,
+              6
+            ],
+            "bestPathObstacles": [
+              "C17.1",
+              "J12.1",
+              "J12.2",
+              "Q14.1",
+              "Q14.3",
+              "R39.2"
+            ],
+            "exitPadHits": [
+              0,
+              1
+            ],
+            "chordCrossings": 2,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.239738,
+            "detour": 0.371005
+          },
+          "ESP_IO46_STRAP": {
+            "span45Mm": 6.63736,
+            "minimumVias": 0,
+            "pins": [
+              "R7.1",
+              "U4.16"
+            ],
+            "xyMm": [
+              [
+                6.476999999999999,
+                51.15186366
+              ],
+              [
+                11.684000000000001,
+                54.605047
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              1,
+              1
+            ],
+            "bestPathObstacles": [
+              "U4.15"
+            ],
+            "exitPadHits": [
+              0,
+              1
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.239653,
+            "detour": 0.334773
+          },
+          "$6N40": {
+            "span45Mm": 5.52907,
+            "minimumVias": 0,
+            "pins": [
+              "R37.1",
+              "RSH1.3"
+            ],
+            "xyMm": [
+              [
+                39.11099874,
+                16.484635559999997
+              ],
+              [
+                39.31001282,
+                11.0380018
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              1,
+              1
+            ],
+            "bestPathObstacles": [
+              "RSH1.4"
+            ],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.173028,
+            "detour": 0.272619
+          },
+          "TYPEC_CC1": {
+            "span45Mm": 3.29625,
+            "minimumVias": 0,
+            "pins": [
+              "J2.A5",
+              "R3.1"
+            ],
+            "xyMm": [
+              [
+                7.76008608,
+                41.26593474
+              ],
+              [
+                11.049,
+                41.283636
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.132712,
+            "detour": 0.247673
+          },
+          "$2N97": {
+            "span45Mm": 1.99838,
+            "minimumVias": 0,
+            "pins": [
+              "LED1.2",
+              "R10.2"
+            ],
+            "xyMm": [
+              [
+                17.637993679999997,
+                49.62242805999999
+              ],
+              [
+                17.64236248,
+                51.61900014
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.113691,
+            "detour": 0.272935
+          },
+          "$2N148": {
+            "span45Mm": 4.32714,
+            "minimumVias": 0,
+            "pins": [
+              "R85.2",
+              "U4.13"
+            ],
+            "xyMm": [
+              [
+                4.37236362,
+                57.277
+              ],
+              [
+                8.648954000000002,
+                57.154953
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.137738,
+            "detour": 0.214011
+          },
+          "$6N47": {
+            "span45Mm": 2.98269,
+            "minimumVias": 0,
+            "pins": [
+              "R38.1",
+              "RSH1.2"
+            ],
+            "xyMm": [
+              [
+                45.1100063,
+                16.246706139999997
+              ],
+              [
+                44.68998682,
+                13.437997
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.100054,
+            "detour": 0.238983
+          },
+          "$5N48": {
+            "span45Mm": 12.89524,
+            "minimumVias": 0,
+            "pins": [
+              "Q14.3",
+              "R34.2"
+            ],
+            "xyMm": [
+              [
+                59.158182419999996,
+                8.60408236
+              ],
+              [
+                71.619364,
+                9.652
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              4,
+              3
+            ],
+            "bestPathObstacles": [
+              "Q13.2",
+              "Q13.3",
+              "Q13.5"
+            ],
+            "exitPadHits": [
+              0,
+              1
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.140229,
+            "detour": 0.175945
+          },
+          "$2N96": {
+            "span45Mm": 2.00168,
+            "minimumVias": 0,
+            "pins": [
+              "LED2.2",
+              "R11.2"
+            ],
+            "xyMm": [
+              [
+                24.637994919999997,
+                49.61912605999999
+              ],
+              [
+                24.64236372,
+                51.61900014
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.087478,
+            "detour": 0.252375
+          },
+          "ESP_IO3_STRAP": {
+            "span45Mm": 7.11365,
+            "minimumVias": 0,
+            "pins": [
+              "R8.1",
+              "U4.15"
+            ],
+            "xyMm": [
+              [
+                4.730704279999999,
+                51.15186366
+              ],
+              [
+                10.414000000000001,
+                54.605047
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              1
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.127844,
+            "detour": 0.187199
+          },
+          "$2N150": {
+            "span45Mm": 4.32714,
+            "minimumVias": 0,
+            "pins": [
+              "R86.2",
+              "U4.14"
+            ],
+            "xyMm": [
+              [
+                4.37236362,
+                56.007
+              ],
+              [
+                8.648954000000002,
+                55.884953
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.122719,
+            "detour": 0.193167
+          },
+          "$3N131": {
+            "span45Mm": 5.72241,
+            "minimumVias": 0,
+            "pins": [
+              "R24.2",
+              "U9.1"
+            ],
+            "xyMm": [
+              [
+                63.99948084,
+                43.63655992
+              ],
+              [
+                67.50000723999999,
+                47.90899994
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              1
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.064871,
+            "detour": 0.218784
+          },
+          "$3N141": {
+            "span45Mm": 5.72277,
+            "minimumVias": 0,
+            "pins": [
+              "R12.2",
+              "U5.1"
+            ],
+            "xyMm": [
+              [
+                64.00047144,
+                65.63578693999999
+              ],
+              [
+                67.50000723999999,
+                69.90900166
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              1
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.064865,
+            "detour": 0.218783
+          },
+          "$3N145": {
+            "span45Mm": 5.72296,
+            "minimumVias": 0,
+            "pins": [
+              "R18.2",
+              "U7.1"
+            ],
+            "xyMm": [
+              [
+                64.00067464,
+                54.635506680000006
+              ],
+              [
+                67.50000723999999,
+                58.908998260000004
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              1
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.064864,
+            "detour": 0.218782
+          },
+          "$3N143": {
+            "span45Mm": 5.7235,
+            "minimumVias": 0,
+            "pins": [
+              "R15.2",
+              "U6.1"
+            ],
+            "xyMm": [
+              [
+                64.00057304,
+                60.13501054
+              ],
+              [
+                67.50000723999999,
+                64.40899996
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              1
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.064865,
+            "detour": 0.21878
+          },
+          "$3N147": {
+            "span45Mm": 5.72232,
+            "minimumVias": 0,
+            "pins": [
+              "R21.2",
+              "U8.1"
+            ],
+            "xyMm": [
+              [
+                64.00087784,
+                49.13606632
+              ],
+              [
+                67.50000723999999,
+                53.40900164000001
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              1
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.064861,
+            "detour": 0.218785
+          },
+          "$4N6": {
+            "span45Mm": 1.54358,
+            "minimumVias": 0,
+            "pins": [
+              "Q6.3",
+              "R83.2"
+            ],
+            "xyMm": [
+              [
+                32.114998,
+                23.749
+              ],
+              [
+                33.655,
+                23.740364
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.062757,
+            "detour": 0.214103
+          },
+          "$4N15": {
+            "span45Mm": 2.71205,
+            "minimumVias": 0,
+            "pins": [
+              "Q7.3",
+              "R84.2"
+            ],
+            "xyMm": [
+              [
+                22.099998980000002,
+                24.000000259999997
+              ],
+              [
+                24.49999926,
+                24.753364259999998
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              0,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 0,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.057738,
+            "detour": 0.218305
+          },
+          "$3N144": {
+            "span45Mm": 8.3605,
+            "minimumVias": 0,
+            "pins": [
+              "Q2.3",
+              "U6.2"
+            ],
+            "xyMm": [
+              [
+                59.665793799999996,
+                63.139573999999996
+              ],
+              [
+                67.50000723999999,
+                61.86899996
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              2,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.042347,
+            "detour": 0.162139
+          },
+          "$3N146": {
+            "span45Mm": 8.36019,
+            "minimumVias": 0,
+            "pins": [
+              "Q3.3",
+              "U7.2"
+            ],
+            "xyMm": [
+              [
+                59.66614686,
+                57.6396739
+              ],
+              [
+                67.50000723999999,
+                56.36899826
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              2,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.042346,
+            "detour": 0.16214
+          },
+          "$3N127": {
+            "span45Mm": 8.36073,
+            "minimumVias": 0,
+            "pins": [
+              "Q4.3",
+              "U8.2"
+            ],
+            "xyMm": [
+              [
+                59.66565156,
+                52.13977634
+              ],
+              [
+                67.50000723999999,
+                50.86900164
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              2,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.042347,
+            "detour": 0.162138
+          },
+          "$3N142": {
+            "span45Mm": 8.35997,
+            "minimumVias": 0,
+            "pins": [
+              "Q1.3",
+              "U5.2"
+            ],
+            "xyMm": [
+              [
+                59.66628909999999,
+                68.6394741
+              ],
+              [
+                67.50000723999999,
+                67.36900166000001
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              2,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.042345,
+            "detour": 0.16214
+          },
+          "$3N132": {
+            "span45Mm": 8.36056,
+            "minimumVias": 0,
+            "pins": [
+              "Q5.3",
+              "U9.2"
+            ],
+            "xyMm": [
+              [
+                59.66509276,
+                46.63802458
+              ],
+              [
+                67.50000723999999,
+                45.368999939999995
+              ]
+            ],
+            "probeLayer": 1,
+            "padHits45": [
+              2,
+              0
+            ],
+            "bestPathObstacles": [],
+            "exitPadHits": [
+              0,
+              0
+            ],
+            "chordCrossings": 1,
+            "mate": null,
+            "projectedOrderFlip": false,
+            "pairBandPadHits": null,
+            "extraVia": 0.042346,
+            "detour": 0.162138
+          }
+        },
+        "nearCoincident": {},
+        "notEvaluated": []
+      }
+    }
+  ]
+}

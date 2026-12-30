@@ -1,0 +1,96 @@
+{
+  "original": {
+    "AI_TOOL.epcb2": {
+      "error": 0,
+      "warning": 15,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 15,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "01-工具电源.esch2": {
+      "error": 0,
+      "warning": 112,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 112,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "02-主控与总线.esch2": {
+      "error": 0,
+      "warning": 442,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 442,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "05-独立充电.esch2": {
+      "error": 0,
+      "warning": 153,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 153,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "09-SWD调试接口.esch2": {
+      "error": 0,
+      "warning": 564,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 564,
+        "REF_UNVERIFIABLE": 1
+      }
+    }
+  },
+  "current": {
+    "AI_TOOL.epcb2": {
+      "error": 0,
+      "warning": 15,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 15,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "01-工具电源.esch2": {
+      "error": 0,
+      "warning": 112,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 112,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "02-主控与总线.esch2": {
+      "error": 0,
+      "warning": 442,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 442,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "05-独立充电.esch2": {
+      "error": 0,
+      "warning": 153,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 153,
+        "REF_UNVERIFIABLE": 1
+      }
+    },
+    "09-SWD调试接口.esch2": {
+      "error": 0,
+      "warning": 564,
+      "info": 1,
+      "byCode": {
+        "SCHEMA_REQUIRED": 564,
+        "REF_UNVERIFIABLE": 1
+      }
+    }
+  }
+}

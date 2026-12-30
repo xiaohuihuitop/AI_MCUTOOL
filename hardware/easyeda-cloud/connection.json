@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-12",
+  "date": "2026-12-29",
   "projectName": "AI_TOOL",
   "storageMode": "cloud",
   "editorMode": "online",
@@ -7,57 +7,97 @@
   "teamUuid": "23aac2b6e01e4ff88834c02687c3d603",
   "pcbDocuments": [
     {
-      "uuid": "9443dd1f7dacbd7f",
-      "name": ""
+      "uuid": "b6a09a94af557ae3",
+      "name": "AI_TOOL"
     }
   ],
   "schematicPages": [
     {
-      "uuid": "58316ac9a100868e",
+      "uuid": "73cd5275ac1b1c78",
       "name": "01-工具电源",
-      "parentSchematicUuid": "2b7d86483e2da7c8"
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
     },
     {
-      "uuid": "6ac5c47b59291a93",
+      "uuid": "4fd6521c5c01a55e",
       "name": "02-主控与总线",
-      "parentSchematicUuid": "2b7d86483e2da7c8"
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
     },
     {
-      "uuid": "8acf11b5cb7fef5d",
+      "uuid": "7e996fd28dc51004",
       "name": "03-五路按键",
-      "parentSchematicUuid": "2b7d86483e2da7c8"
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
     },
     {
-      "uuid": "fc93d0ec90c4481b",
+      "uuid": "ffd54ab2530e8b8c",
       "name": "04-主供电选择",
-      "parentSchematicUuid": "2b7d86483e2da7c8"
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
     },
     {
-      "uuid": "984a9bed1747817a",
+      "uuid": "d5e9eedd1be5d076",
       "name": "05-独立充电",
-      "parentSchematicUuid": "2b7d86483e2da7c8"
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
     },
     {
-      "uuid": "4459834174268cdf",
+      "uuid": "d75cd90f9f5d43d9",
       "name": "06-电池端测量",
-      "parentSchematicUuid": "2b7d86483e2da7c8"
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
     },
     {
-      "uuid": "b64f32ff6a10f61f",
+      "uuid": "3a6622a99acc872a",
       "name": "07-四路电压",
-      "parentSchematicUuid": "2b7d86483e2da7c8"
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
     },
     {
-      "uuid": "44c68f3606fe991d",
+      "uuid": "044c0a8fbd5ca3e2",
       "name": "08-目标串口",
-      "parentSchematicUuid": "2b7d86483e2da7c8"
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
+    },
+    {
+      "uuid": "3ac1960af6bbd03c",
+      "name": "09-SWD调试接口",
+      "parentSchematicUuid": "eceaeb0553ad6fd9"
     }
   ],
   "useCurrentLoggedInDesktopSession": true,
   "reuseOldSessionId": false,
-  "independentHeadlessCloudOpenVerified": false,
+  "independentHeadlessCloudOpenVerified": true,
   "oldLocalProjectIsHistoricalSnapshot": true,
   "oldLocalProjectPath": "D:/LCEDA/projects/AI_TOOL/AI_TOOL.eprj3",
-  "designWritesTestedInThisProbe": false,
-  "report": "docs/嘉立创云端AI_TOOL操作实测.md"
+  "designWritesTestedInThisProbe": true,
+  "report": "docs/嘉立创云端AI_TOOL操作实测.md",
+  "projectUrl": "https://pro.lceda.cn/editor#id=84be21ae55574be5bd4b2a41b3117a59",
+  "branch": "main",
+  "revision": "A3.4",
+  "editorVersion": "4.1.140",
+  "boardUuid": "f52fd747498d737d",
+  "boardName": "Board1_1",
+  "schematicUuid": "eceaeb0553ad6fd9",
+  "schematicName": "Schematic1_1",
+  "nativeImportVerified": true,
+  "orderedVersion": {
+    "name": "A3.4已下单.20261229",
+    "uuid": "e6419fc0f9a24a06a6d81a2a4259f2fc",
+    "createdAt": "2026-12-29T11:53:00+08:00",
+    "url": "https://pro.lceda.cn/editor#id=84be21ae55574be5bd4b2a41b3117a59,version=e6419fc0f9a24a06a6d81a2a4259f2fc"
+  },
+  "beforeSyncVersion": {
+    "name": "A3.4同步前.20261229",
+    "uuid": "64f2b9f7294f42f4b52f9793bffa839e",
+    "createdAt": "2026-12-29T10:33:29+08:00",
+    "url": "https://pro.lceda.cn/editor#id=84be21ae55574be5bd4b2a41b3117a59,version=64f2b9f7294f42f4b52f9793bffa839e"
+  },
+  "independentArchive": {
+    "name": "AI_TOOL_A3.4_下单存档",
+    "uuid": "05837d9528fd4f228da3949d699a5472",
+    "url": "https://pro.lceda.cn/editor#id=05837d9528fd4f228da3949d699a5472",
+    "isMain": false,
+    "matchedOrderedDocuments": 143,
+    "markedAsArchive": true
+  },
+  "localOrderProject": "hardware/easyeda-local/AI_TOOL_A3_4_20261229/AI_TOOL_IO_A3_4/AI_TOOL_IO_A3_4.eprj3",
+  "localOrderProjectUuid": "6a0f1b7ea0c6328586691a3e1cd01b37153e70b7a961dd77e4b8ddebb81c8db2",
+  "localOrderPcbUuid": "9443dd1f7dacbd7f",
+  "automaticLocalSync": false,
+  "latestVersion": "hardware/easyeda-local/latest-version.json",
+  "verification": "hardware/easyeda-cloud/A3.4云端同步核验.json"
 }

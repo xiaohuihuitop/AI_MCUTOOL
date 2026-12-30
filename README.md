@@ -131,18 +131,18 @@ Codex配置方式参考[官方MCP文档](https://developers.openai.com/codex/mcp
 
 ## 当前工程与版本
 
-- 当前编辑的主工程已于2026-11-12切换为嘉立创EDA专业版全在线模式的云端`AI_TOOL`；官方CLI读取、DRC、截图及导出已实测，见[云端操作记录](docs/嘉立创云端AI_TOOL操作实测.md)。
-- `D:\LCEDA\projects\AI_TOOL\AI_TOOL.eprj3`及[已保存的原生工程目录](hardware/easyeda-local/project/AI_TOOL/)保留为切换前本地保存点，不与云端自动同步；当前云端工程标识见[接入信息](hardware/easyeda-cloud/connection.json)。
-- [最新保存点](hardware/easyeda-local/latest-version.json)及[完整版本归档](hardware/versions/版本记录.md)：包含源文件SHA256、完整目录快照和官方工程导出。
-- [装配资料](hardware/easyeda-local/assembly/2026-11-10/)：140颗器件、37种采购物料；[物料统一记录](docs/已回板物料统一修改记录.md)。
-- [按键光继电器选型调查](docs/按键光继电器替代料手册核验.md)：当前工程仍使用GAQY221S/C7435105，候选料和TLP187尚未替换。
+硬件主工程为嘉立创 EDA 专业版全在线的 [AI_TOOL](https://pro.lceda.cn/editor#id=84be21ae55574be5bd4b2a41b3117a59)，后续开发使用原工程的 `main` 分支。[A3.4 已下单节点](https://pro.lceda.cn/editor#id=84be21ae55574be5bd4b2a41b3117a59,version=e6419fc0f9a24a06a6d81a2a4259f2fc)于 2026 年 12 月 29 日保存。工程链接保持不变，PCB 和九张原理图的编号已更新，见[接入信息](hardware/easyeda-cloud/connection.json)。
 
-PCB已回板，当前仍需完成样机装配及性能实测。最近一次原生PCB DRC为零；原理图保留Q1～Q5/Q14六处旧焊盘本地映射的库匹配提示，详见物料统一记录。保存版本不等于重新进行电气或硬件验证。
+- [原生工程包](hardware/versions/AI_TOOL_20261229-115300_A3.4云端已下单.epro2) · [完整恢复包](hardware/versions/AI_TOOL_20261229-115300_A3.4云端已下单.zip) · [最新保存点](hardware/easyeda-local/latest-version.json) · [版本记录](hardware/versions/版本记录.md)
+- [云端 PCB 预览](hardware/easyeda-cloud/A3.4云端PCB预览.webp) · [云端操作及恢复核验](docs/嘉立创云端AI_TOOL操作实测.md) · [下单版说明](hardware/easyeda-local/AI_TOOL_A3_4_20261229/README.md)
+- 共 179 颗元件、44 种备料。A3.4 隐藏背面元件位号，沿用 [A3.3 手焊定位图](hardware/easyeda-local/AI_TOOL_A3_3_20261228/手焊定位图.html)和[整板备料表](hardware/easyeda-local/AI_TOOL_A3_3_20261228/整板备料表.csv)。
+
+云端重开和离线恢复均通过。PCB DRC 和飞线均为 0，原理图保留 Q1～Q5、Q14 六处库属性提示。A3.4 已下单，实板性能待验证。`AI_TOOL_A3.4_下单存档` 和本地目录独立保存，不会随主工程自动更新。
 
 ## 资料入口
 
 - [功能规格](.scratch/mcu-assistant/spec.md)、[需求记录](docs/MCU开发辅助工具需求记录.md)、[硬件方案](docs/MCU开发辅助工具硬件方案.md)。
 - [本地工程说明](docs/嘉立创本地工程说明.md)与[领域术语](GLOSSARY.md)。
-- `hardware/kicad/`及`hardware/easyeda-pro/`保留较早阶段的对比设计，当前装配以本地嘉立创主工程和本批BOM为准。
+- `hardware/kicad/`及`hardware/easyeda-pro/`保留较早阶段的对比设计，当前装配以 A3.4 下单节点和对应的备料表为准。
 
-恢复时将版本归档解压到独立目录，再打开其中`AI_TOOL/AI_TOOL.eprj3`；也可导入归档附带的官方`.epro2`工程。保留完整`sch`、`pcb`、`panel`及工程配置，不能只复制单个索引文件。
+恢复 A3.4 时，将完整恢复包解压到新的空目录，再打开 `AI_TOOL/AI_TOOL.eprj3`。也可将原生 `.epro2` 导入新工程。导入已有工程会追加图纸。

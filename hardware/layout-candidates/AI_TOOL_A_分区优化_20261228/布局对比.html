@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI TOOL · A2 功能分区</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d141d;color:#f6f9fa;font:15px/1.55 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}main{width:min(96%,1560px);margin:0 auto;padding:22px 8px 18px}button,a{cursor:pointer;color:inherit;font:inherit;text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid #66e4d4;outline-offset:3px}header,nav,.links,hgroup,.label,.explain,footer,.bar{display:flex;align-items:center;gap:14px}hgroup{align-items:baseline;gap:20px;flex-wrap:wrap}header,.label,.bar,footer{justify-content:space-between}h1,h2,p{margin:0}h1{font-size:24px;font-weight:650;letter-spacing:.01em}h1 span{font-size:15px;color:#6cdecc;padding-right:15px;letter-spacing:.10em}hgroup p,footer,.explain,.label p{color:#abc1cf}hgroup p{font-size:14px}.links{font-size:14px;gap:21px;color:#8fe2d6}a:hover{color:white;text-decoration:underline}.links a{white-space:nowrap}button{border:0;background:none}nav{gap:5px;flex-wrap:wrap;margin:16px auto;border-top:1px solid #243141;padding-top:14px}nav button,.bar button{font-size:14px;padding:6px 13px;color:#b9cbdd;border:1px solid transparent;border-radius:7px}nav button:hover,.bar button:hover{border-color:#46716f;color:white}nav button[aria-pressed=true]{color:#0d3736;background:#a5ecdb;font-weight:600}#panels{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}article{border:1px solid #2d4053;border-radius:11px;overflow:hidden;background:#14202e}article.new{border-color:#366362}.label{padding:10px 18px}.label p{font-size:13px}.label h2{font-size:17px;font-weight:580}.new h2{color:#86ebd5}.image{height:max(340px,min(calc(100dvh - 281px),46vw,725px));position:relative;display:block;background:black;cursor:zoom-in;overflow:hidden;width:100%;padding:0}.image img{height:100%;width:100%;display:block;object-fit:contain}.image img.plan{position:absolute;width:auto;left:50%;top:50%;transform:translate(-50%,-50%)}.image img.old{height:131.2%}.image img.flush{height:114.8%}.explain{padding:10px 16px;min-height:46px;font-size:14px}footer{margin:14px 2px 0;font-size:13px;flex-wrap:wrap}.key{color:#f7c18a}footer a{color:#83dbcf}.single #panels{display:block}.single .image{height:max(425px,calc(100dvh - 280px))}.single .image img{object-fit:contain}.single .image img.plan{height:min(114%,109vw)}
+dialog{width:98vw;height:98vh;max-height:98vh;max-width:98vw;color:#f7fbfd;background:#000;padding:0;border:1px solid #37526a;border-radius:8px}dialog::backdrop{background:#080c11ee}.bar{padding:8px 15px;background:#15202c}.bar div{display:flex;gap:8px}.bar button{border-color:#38566b}.viewer{height:calc(98vh - 54px);overflow:auto;text-align:center}.viewer img{height:100%;width:100%;display:block;object-fit:contain;cursor:zoom-in}.viewer img.big{height:auto;width:auto;min-width:100%;cursor:zoom-out}
+@media(max-width:1120px){header{flex-wrap:wrap;gap:9px}hgroup{gap:8px 18px}hgroup p{font-size:13px}.links{gap:14px}.explain{display:block;font-size:13px}.label{padding:8px 11px}.label h2{font-size:15px}.label p{font-size:12px}nav{margin:12px auto;gap:3px}nav button{font-size:13px;padding:6px 9px}}
+@media(max-width:800px){main{padding:16px 4px}h1{font-size:20px}h1 span{font-size:13px;padding-right:10px}#panels{grid-template-columns:1fr}article.new{grid-row:1}hgroup{gap:5px}nav{padding-top:9px}.image,.single .image{height:91vw;min-height:0}.links{font-size:13px}.bar{gap:6px;padding:8px;flex-wrap:wrap}.bar button{padding:5px 8px;font-size:12px}.viewer{height:calc(98vh - 84px)}.bar span{font-size:13px}footer{gap:6px}}
+</style></head>
+<body><main>
+<header><hgroup><h1><span>AI TOOL</span>A2 功能分区</h1><p>四层板　/　179 颗器件　/　全部正面安装</p></hgroup>
+<div class="links"><a href="接口实尺寸.html">核对接口位置</a><a href="接口实尺寸.pdf">A4 打印图</a><a href="AI_TOOL_IO_A2.epro2" download>嘉立创工程包 ↓</a></div></header>
+<nav aria-label="预览视角"></nav><section id="panels" aria-live="polite"></section>
+<footer><span class="key">布局评审中，尚未布线，不能制板。</span><span>嘉立创 EDA 原生预览　·　点图放大，左右键切换，Esc 关闭</span><a href="README.md">查看布局与检查记录</a></footer>
+</main>
+<dialog><div class="bar"><span></span><div><button id="prev">上一张</button><button id="next">下一张</button><button id="exit">关闭 ×</button></div></div><div class="viewer"><img alt="放大预览"></div></dialog>
+<script>
+const views=[
+['pair','前后对比'],
+['front','正面','工具 USB 在左，按键和采集在右，底部从左到右为可调电源输入、电池输入、产品供电输出、充电输出和 5 V 充电器输入。'],
+['bottom','背面','从背面看，正负极随实际焊孔左右翻转。贴片器件的位号就在对应位置，元件仍装在正面。'],
+['3D','立体','两排针中心距 7.62 mm。排针至按键的最近封装间距为 3.66 mm，线端插头的外壳尺寸需实物复核。'],
+['debug','调试与串口','SWD 从上到下为复位、时钟、数据、地、电源。串口从上到下为 TX、RX、GND，固定 3.3 V。'],
+['keys','五路按键','从上到下为 KEY1 至 KEY5，每组上 B、下 A。五组器件按同一顺序排列。'],
+['adc','四路采集','从上到下为 AIN1 至 AIN4，每组上 G、下 +。设计输入范围为 0～15 V，不能接负电压。'],
+['usb','工具 USB','左侧 J2 给工具供电，保留通信和调试所需的数据线。右下角 J12 为另一路 5 V 输入。'],
+['power','供电与测量','可调电源、电池和产品供电分区排列，端子左正右负。箭头标示接口用途，电池通路仍支持双向电流测量。'],
+['charge','充电通路','J12 仅接 5 V 充电器，J13 接产品充电输入。J2 与 J12 共地，两路正端独立。'],
+['PCB','PCB 画布','原生 PCB 画布保留未连接提示。未新增走线，未完成制板检查。']]
+const $=s=>document.querySelector(s),dlg=$('dialog'),pic=$('.viewer img')
+let current=0,items=[],idx=0
+function draw(i){
+ current=(i+views.length)%views.length
+ const [key,name,desc]=views[current]
+ document.body.classList.toggle('single',current!==0)
+ $('nav').innerHTML=views.map(([k,t],j)=>'<button aria-pressed="'+(j===current)+'" onclick="draw('+j+')">'+t+'</button>').join('')
+ items=current===0?[
+  ['原 A 版','98 × 93 mm','views/before.png','原布局的端子名称较小，串口排针距按键最近 1.63 mm。','old plan'],
+  ['A2　分区优化','96 × 93 mm','views/front.png','接口用大字和分区框标明，串口排针距按键最近 3.66 mm。','new flush plan']
+ ]:[['A2　'+name,'96 × 93 mm','views/'+key+'.png',desc,'new '+(['front','bottom'].includes(key)?'flush plan':'')]]
+ $('#panels').innerHTML=items.map(([title,size,url,info,c],j)=>'<article class="'+c+'"><div class="label"><h2>'+title+'</h2><p>'+size+'</p></div><button class="image" onclick="enlarge('+j+')"><img class="'+c+'" alt="'+title+'" src="'+url+'"></button><div class="explain">'+info+'</div></article>').join('')
+}
+function enlarge(j){
+ idx=(j+items.length)%items.length
+ const [title,size,url]=items[idx]
+ $('.bar span').textContent=title+'　/　'+size
+ pic.src=url;pic.alt=title;pic.className=''
+ if(!dlg.open)dlg.showModal()
+ $('.viewer').scrollTo(0,0)
+}
+function step(d){
+ if(dlg.open){if(current===0)enlarge(idx+d);else{draw(1+(current-1+d+views.length-1)%(views.length-1));enlarge(0)}}
+ else draw(current+d)
+}
+pic.onclick=()=>pic.classList.toggle('big')
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);$('#exit').onclick=()=>dlg.close()
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}})
+draw(Math.max(0,views.findIndex(x=>x[0]===new URLSearchParams(location.search).get('view'))))
+</script></body></html>
+

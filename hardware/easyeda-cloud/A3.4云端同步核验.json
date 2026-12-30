@@ -1,0 +1,483 @@
+{
+  "verifiedAt": "2026-12-29T12:15:15+08:00",
+  "timezone": "Asia/Shanghai",
+  "editor": "嘉立创 EDA 专业版 4.1.140",
+  "sourceOfTruth": {
+    "name": "AI_TOOL",
+    "uuid": "84be21ae55574be5bd4b2a41b3117a59",
+    "teamUuid": "23aac2b6e01e4ff88834c02687c3d603",
+    "branch": "main",
+    "url": "https://pro.lceda.cn/editor#id=84be21ae55574be5bd4b2a41b3117a59",
+    "boardName": "Board1_1",
+    "boardUuid": "f52fd747498d737d",
+    "schematicName": "Schematic1_1",
+    "schematicUuid": "eceaeb0553ad6fd9",
+    "schematicPages": [
+      {
+        "uuid": "73cd5275ac1b1c78",
+        "name": "01-工具电源",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      },
+      {
+        "uuid": "4fd6521c5c01a55e",
+        "name": "02-主控与总线",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      },
+      {
+        "uuid": "7e996fd28dc51004",
+        "name": "03-五路按键",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      },
+      {
+        "uuid": "ffd54ab2530e8b8c",
+        "name": "04-主供电选择",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      },
+      {
+        "uuid": "d5e9eedd1be5d076",
+        "name": "05-独立充电",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      },
+      {
+        "uuid": "d75cd90f9f5d43d9",
+        "name": "06-电池端测量",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      },
+      {
+        "uuid": "3a6622a99acc872a",
+        "name": "07-四路电压",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      },
+      {
+        "uuid": "044c0a8fbd5ca3e2",
+        "name": "08-目标串口",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      },
+      {
+        "uuid": "3ac1960af6bbd03c",
+        "name": "09-SWD调试接口",
+        "parentSchematicUuid": "eceaeb0553ad6fd9"
+      }
+    ],
+    "pcbName": "AI_TOOL",
+    "pcbUuid": "b6a09a94af557ae3",
+    "orderedRevision": "A3.4"
+  },
+  "before": {
+    "verified": "2026-12-29T10:41:35+08:00",
+    "project": "AI_TOOL",
+    "projectUuid": "84be21ae55574be5bd4b2a41b3117a59",
+    "teamUuid": "23aac2b6e01e4ff88834c02687c3d603",
+    "branch": "main",
+    "node": "A3.4同步前.20261229",
+    "nodeUuid": "64f2b9f7294f42f4b52f9793bffa839e",
+    "archive": "hardware/versions/AI_TOOL_20261229-103329_云端A3.4同步前.epro2",
+    "sha256": "357793f5853f838a7e548dcd228de46ebf397607fbfa4dbd32c5286f51b73752",
+    "documents": 179,
+    "pcb": "9443dd1f7dacbd7f",
+    "pcbComponents": 140,
+    "pages": 9,
+    "reopenedNodeContentIdentical": true,
+    "earlierCopyMatches": "20261224-162121",
+    "created": "2026-12-29T10:33:29+08:00",
+    "url": "https://pro.lceda.cn/editor#id=84be21ae55574be5bd4b2a41b3117a59,version=64f2b9f7294f42f4b52f9793bffa839e"
+  },
+  "orderNode": {
+    "name": "A3.4已下单.20261229",
+    "uuid": "e6419fc0f9a24a06a6d81a2a4259f2fc",
+    "createdAt": "2026-12-29T11:53:00+08:00",
+    "url": "https://pro.lceda.cn/editor#id=84be21ae55574be5bd4b2a41b3117a59,version=e6419fc0f9a24a06a6d81a2a4259f2fc",
+    "reopenedReadOnly": true,
+    "nativeRecordsMatchOnlineExport": true,
+    "documentCount": 186,
+    "nativeExport": {
+      "path": "hardware/versions/AI_TOOL_20261229-115300_A3.4云端已下单.epro2",
+      "sha256": "15f88372a23f358c351fb25e8f4de53536137c74622ed8475ffc8b77bcc3f065",
+      "bytes": 1201649,
+      "zipCrcPassed": true
+    }
+  },
+  "independentCopy": {
+    "name": "AI_TOOL_A3.4_下单存档",
+    "uuid": "05837d9528fd4f228da3949d699a5472",
+    "url": "https://pro.lceda.cn/editor#id=05837d9528fd4f228da3949d699a5472",
+    "isMain": false,
+    "matchedOrderedDocuments": 143,
+    "markedAsArchive": true
+  },
+  "originalLocalOrder": {
+    "projectPath": "hardware/easyeda-local/AI_TOOL_A3_4_20261229/AI_TOOL_IO_A3_4/AI_TOOL_IO_A3_4.eprj3",
+    "projectUuid": "6a0f1b7ea0c6328586691a3e1cd01b37153e70b7a961dd77e4b8ddebb81c8db2",
+    "pcbUuid": "9443dd1f7dacbd7f",
+    "savedAt": "2026-12-29T09:38:31+08:00",
+    "nativeExport": {
+      "path": "hardware/versions/AI_TOOL_IO_A3_4_20261229-093831_去除背面元件位号.epro2",
+      "sha256": "e48490a17da0018869bc454f9047c8ee9a71fa15533ef2f45aac74ee2e5e35a1",
+      "bytes": 575527
+    },
+    "fullDirectoryArchive": {
+      "path": "hardware/versions/AI_TOOL_IO_A3_4_20261229-093831_去除背面元件位号.zip",
+      "sha256": "6fb580f7fa68c6590e774b391c08d276b1d6497bffd41d9e065a927f2baaf516",
+      "bytes": 841923
+    },
+    "sourceFilesChecked": 14,
+    "unchanged": true
+  },
+  "design": {
+    "sizeMm": [
+      96,
+      93
+    ],
+    "copperLayers": 4,
+    "pcbCount": 1,
+    "schematicPages": 9,
+    "components": 179,
+    "pins": 534,
+    "nets": 130,
+    "materialTypes": 44,
+    "supplierPartNumbers": 43,
+    "additionalManufacturerPart": "RSH1 WSK2512R0200BEA",
+    "nativeBomRows": 45,
+    "J19TopToBottom": [
+      "VCC",
+      "DIO",
+      "CLK",
+      "RST",
+      "GND"
+    ],
+    "orientation": "元件面朝上，天线在上",
+    "hiddenBottomDesignators": 159
+  },
+  "checks": {
+    "separateOnlineSession": true,
+    "originalLinkPreserved": true,
+    "mainTreeHasOneDesign": true,
+    "orderedDesignDocuments": 143,
+    "cloudEffectiveDocuments": 186,
+    "retainedUnusedLibraryDocuments": {
+      "SYMBOL": 18,
+      "DEVICE": 19,
+      "FOOTPRINT": 6
+    },
+    "comparedRecords": {
+      "1": 548,
+      "2": 1029,
+      "3": 1193,
+      "4": 744,
+      "5": 512,
+      "6": 366,
+      "7": 1369,
+      "8": 311,
+      "9": 1800,
+      "0": 3186
+    },
+    "schematic": {
+      "components": 179,
+      "pins": 534,
+      "allPropsAndPinsAndRulesIdentical": true
+    },
+    "pcb": {
+      "components": 179,
+      "pins": 534,
+      "allPropsAndPinsAndRulesIdentical": true
+    },
+    "bomIdentical": true,
+    "tracks": 892,
+    "vias": 253,
+    "drcErrors": 0,
+    "ratlines": 0,
+    "ercExistingWarnings": [
+      [
+        "ATTRMATCHCODE",
+        [
+          "Q1",
+          "Q2",
+          "Q3",
+          "Q4",
+          "Q5",
+          "Q14"
+        ]
+      ]
+    ],
+    "trackRules": 2,
+    "networkDefaults": 130,
+    "libraryMetadataDifferences": [
+      [
+        "DEVICE",
+        "AO3400A",
+        "tags"
+      ],
+      [
+        "DEVICE",
+        "AO3400A",
+        "description"
+      ],
+      [
+        "DEVICE",
+        "RT0603BRD075K1L",
+        "tags"
+      ],
+      [
+        "DEVICE",
+        "RT0603BRD071K96L",
+        "tags"
+      ],
+      [
+        "DEVICE",
+        "RT0603BRD071K69L",
+        "tags"
+      ],
+      [
+        "SYMBOL",
+        "RT0603BRD071K96L",
+        "tags"
+      ],
+      [
+        "SYMBOL",
+        "RT0603BRD071K69L",
+        "tags"
+      ],
+      [
+        "SYMBOL",
+        "RT0603BRD075K1L",
+        "tags"
+      ]
+    ],
+    "configurationDefaultSheet": {
+      "local": "58316ac9a100868e",
+      "project": "213861d1fef71993"
+    },
+    "cloudUuidToOriginal": {
+      "73cd5275ac1b1c78": "58316ac9a100868e",
+      "4fd6521c5c01a55e": "6ac5c47b59291a93",
+      "7e996fd28dc51004": "8acf11b5cb7fef5d",
+      "ffd54ab2530e8b8c": "fc93d0ec90c4481b",
+      "d5e9eedd1be5d076": "984a9bed1747817a",
+      "d75cd90f9f5d43d9": "4459834174268cdf",
+      "3a6622a99acc872a": "b64f32ff6a10f61f",
+      "044c0a8fbd5ca3e2": "44c68f3606fe991d",
+      "3ac1960af6bbd03c": "0269b7025b91a5f9",
+      "b6a09a94af557ae3": "9443dd1f7dacbd7f",
+      "f52fd747498d737d": "c7843fa2fc5bcd79",
+      "eceaeb0553ad6fd9": "2b7d86483e2da7c8",
+      "a22a95f1c3e4dbfc": "d1847af07c2af7e5",
+      "f7e975c8e6502b98": "274b9925f10b205d",
+      "3410742c52107606": "15595dae75297961",
+      "02f9a37949e00a27": "770887a140264947",
+      "a13b348215eee781": "48ff79c63a5a0448",
+      "bdc045c7513f1b0c": "aa7e193fbf138d92",
+      "503ea0186c2327c6": "7fe0152afed2896e"
+    }
+  },
+  "gerberComparison": {
+    "sameCommands": [
+      "GBL",
+      "GBO",
+      "GBS",
+      "G1",
+      "G2",
+      "GTL",
+      "GTS"
+    ],
+    "topSilkscreen": {
+      "totalShapes": 1975,
+      "differentPaths": 1,
+      "maxDeviationMm": 0.0017880221333663121,
+      "differenceAreaMm2": 8.763337432694857e-05,
+      "bounds": [
+        [
+          40.01067,
+          85.90764,
+          40.89721,
+          87.35952
+        ]
+      ]
+    },
+    "sourceTextAndPlacementUnchanged": true,
+    "orderLayers": {
+      "GBL": {
+        "commands": 623,
+        "sha256": "dfd455a11174bdbe4bcde60de4e5374aaa1867d59e8aa6436128b5e989b81ec2"
+      },
+      "GBO": {
+        "commands": 1490,
+        "sha256": "911bbb8dc4c6106bc2b9f8b73efcbca4fce005e9ae0283cd58426f2cc8889129"
+      },
+      "GBS": {
+        "commands": 60,
+        "sha256": "16953a376272d48fbe25994af40d8a1b7c855bcb4a3d18fe172a6a41acb65b98"
+      },
+      "G1": {
+        "commands": 5986,
+        "sha256": "232a9bd3e53b9bd48febe5c155e6073f3e90028d4bf1ae1b182d4ebc770d66e1"
+      },
+      "G2": {
+        "commands": 8904,
+        "sha256": "acb7fd12be368aedfe601ab9b1a75b034570efb97bb7915aeca148360b732065"
+      },
+      "GTL": {
+        "commands": 2908,
+        "sha256": "6bf18af22f47e2f884ff71463e17753c3e482865c8cf467294c110908b6287fa"
+      },
+      "GTO": {
+        "commands": 25480,
+        "sha256": "83e6e6ebc087194c81572b4e0ce39efd0407cca085d3ead80554099d91ebaede"
+      },
+      "GTS": {
+        "commands": 1027,
+        "sha256": "9857888879ebeae8145944003155da959ec42efe4118c17234f65be3dc6fa4e0"
+      }
+    },
+    "cloudLayers": {
+      "GBL": {
+        "commands": 623,
+        "sha256": "dfd455a11174bdbe4bcde60de4e5374aaa1867d59e8aa6436128b5e989b81ec2"
+      },
+      "GBO": {
+        "commands": 1490,
+        "sha256": "911bbb8dc4c6106bc2b9f8b73efcbca4fce005e9ae0283cd58426f2cc8889129"
+      },
+      "GBS": {
+        "commands": 60,
+        "sha256": "16953a376272d48fbe25994af40d8a1b7c855bcb4a3d18fe172a6a41acb65b98"
+      },
+      "G1": {
+        "commands": 5986,
+        "sha256": "232a9bd3e53b9bd48febe5c155e6073f3e90028d4bf1ae1b182d4ebc770d66e1"
+      },
+      "G2": {
+        "commands": 8904,
+        "sha256": "acb7fd12be368aedfe601ab9b1a75b034570efb97bb7915aeca148360b732065"
+      },
+      "GTL": {
+        "commands": 2908,
+        "sha256": "6bf18af22f47e2f884ff71463e17753c3e482865c8cf467294c110908b6287fa"
+      },
+      "GTO": {
+        "commands": 25481,
+        "sha256": "ab9708e1aafa9e95792718c0f08200a4a9ac867cead1612bb45e8648a413e898"
+      },
+      "GTS": {
+        "commands": 1027,
+        "sha256": "9857888879ebeae8145944003155da959ec42efe4118c17234f65be3dc6fa4e0"
+      }
+    },
+    "recoveredLayers": {
+      "GBL": {
+        "commands": 623,
+        "sha256": "dfd455a11174bdbe4bcde60de4e5374aaa1867d59e8aa6436128b5e989b81ec2"
+      },
+      "GBO": {
+        "commands": 1490,
+        "sha256": "911bbb8dc4c6106bc2b9f8b73efcbca4fce005e9ae0283cd58426f2cc8889129"
+      },
+      "GBS": {
+        "commands": 60,
+        "sha256": "16953a376272d48fbe25994af40d8a1b7c855bcb4a3d18fe172a6a41acb65b98"
+      },
+      "G1": {
+        "commands": 5986,
+        "sha256": "232a9bd3e53b9bd48febe5c155e6073f3e90028d4bf1ae1b182d4ebc770d66e1"
+      },
+      "G2": {
+        "commands": 8904,
+        "sha256": "acb7fd12be368aedfe601ab9b1a75b034570efb97bb7915aeca148360b732065"
+      },
+      "GTL": {
+        "commands": 2908,
+        "sha256": "6bf18af22f47e2f884ff71463e17753c3e482865c8cf467294c110908b6287fa"
+      },
+      "GTO": {
+        "commands": 25481,
+        "sha256": "ab9708e1aafa9e95792718c0f08200a4a9ac867cead1612bb45e8648a413e898"
+      },
+      "GTS": {
+        "commands": 1027,
+        "sha256": "9857888879ebeae8145944003155da959ec42efe4118c17234f65be3dc6fa4e0"
+      }
+    },
+    "scope": "四层铜、双面阻焊和双面丝印。比对时去除生成时间，按光圈实际定义核对绘制命令。"
+  },
+  "afterPreviewUpdate": {
+    "sameElectricalAndBoardDocuments": true,
+    "onlyAddedSettings": [
+      [
+        "PANEL",
+        "100ace6103398d99",
+        "CANVAS",
+        "CANVAS",
+        null,
+        {
+          "material": "acrylic",
+          "thickness": "0.8mm",
+          "print": "Bottom Side",
+          "craft": "Transparent",
+          "desc": "",
+          "coverColor": "white",
+          "width": "393mm",
+          "height": "579mm",
+          "originX": 0,
+          "originY": 0,
+          "orderWidth": "579mm",
+          "orderHeight": ""
+        }
+      ]
+    ],
+    "activePreviewCount": 10,
+    "oldImageCacheCount": 5,
+    "activePcbPreview": true,
+    "verified": "2026-12-29T12:15:15+08:00",
+    "sameProjectOpenedFromSeparateSession": true,
+    "cloudStatus": {
+      "rawDocuments": 200,
+      "deletedDocuments": 14,
+      "visibleDocuments": 186,
+      "comparison": true,
+      "extraCachedFonts": 32
+    },
+    "sha256": "32e76bde54903c408a750d8e9d71f8b0331be84f8eb284f1b68e5592296e5d0b",
+    "pcbImageSha256": "5e0b61b72c32c314661f5c257dd14aae81ab8051e1338e7430cf988c21189fc1",
+    "note": "嘉立创刷新预览后给空白 Panel1 自动写入默认画布。主工程与已下单节点的 PCB、原理图和板关联记录相同。旧图片缓存和删除记录未进入当前图纸树。",
+    "previewPath": "hardware/easyeda-cloud/A3.4云端PCB预览.webp",
+    "nativeEntryInZip": "当前主工程/AI_TOOL_更新预览后.epro2"
+  },
+  "recovery": {
+    "nativeImportReturnedProjectId": false,
+    "initialResult": "客户端在目标目录写入原生工程文件，未返回工程 ID。已复制至独立目录并重新打开。",
+    "reopenedInBlankLocalDirectory": true,
+    "folderProject": "AI_TOOL/AI_TOOL.eprj3",
+    "files": {
+      "AI_TOOL.eprj3": "2b14379a975a5dbf7809885774381bcfcbce5a61e9d358595e5c2a9d9f89c2a9",
+      "eprj3-intro.md": "562c143f175d6d8f86f9566f28444a5154caa9d4c01ee4d57eea092910486c5f",
+      "panel/Panel1.epan2": "563d2a32ac43aba068731549e060b3dfa52df0c238f97fd7119779bd80249052",
+      "panel/Panel1_1.epan2": "8eb84f6b645e3852d3479cbe1b8487ebccd88949ceaed10656bcadd13722a1ef",
+      "pcb/AI_TOOL.epcb2": "0a9bbe72f8be185af0e9640784df6ff6783226b66ca56b2b914f1dfdbefd2c51",
+      "sch/Schematic1_1/01-工具电源.esch2": "216f9ee0e86c035db3c28ca9c4da1a4fcf3edd410727d5522b41e5ac64830014",
+      "sch/Schematic1_1/02-主控与总线.esch2": "25d43225fbaa6d9655498a614f5676842582eea7f80b32b6b1ec2655d532648d",
+      "sch/Schematic1_1/03-五路按键.esch2": "1ce91206320ef41bead8901f6624fe9b27317ba80af650687a80650e99328927",
+      "sch/Schematic1_1/04-主供电选择.esch2": "c89244e63d685ff089feccc520ab884d572fd95b5c145dd0b718ce42e3b88644",
+      "sch/Schematic1_1/05-独立充电.esch2": "d6611f547f18cf104e2c46976868243e1b195d05183348ead0ba358316a5029e",
+      "sch/Schematic1_1/06-电池端测量.esch2": "3cd4364cc097f083aaccd072e7b5308c572a6c4db3fe10de2ce46e29ed423e0f",
+      "sch/Schematic1_1/07-四路电压.esch2": "6b22276f229a513226c0ce92bc1c918ff1ca740d244e8951e9caf04bb242e12c",
+      "sch/Schematic1_1/08-目标串口.esch2": "bfb5279e6e94e87c65676d0ef788d3c8ee412fe1a1f75058b82d5ab04952f0da",
+      "sch/Schematic1_1/09-SWD调试接口.esch2": "d1ff386b3b116e73f5eb1f6625a01fc3e3c550da6e18a6e46954df87f9d4ed0b",
+      "sch/Schematic1_1/Schematic1_1.ecfg": "772b5cedfbd1cd19bd08d560ac5f3e0176357d0341740b125406e1fe5d43f87b"
+    },
+    "recoveredDocuments": 143,
+    "nativeExportCrc": true,
+    "netlistAndRulesMatch": true,
+    "bomMatch": true,
+    "pcbDrc": 0,
+    "ratlines": 0,
+    "archivePath": "hardware/versions/AI_TOOL_20261229-115300_A3.4云端已下单.zip"
+  },
+  "orderStatus": "用户确认 A3.4 已下单。未操作订单，未进行回板实测。",
+  "fullArchive": {
+    "path": "hardware/versions/AI_TOOL_20261229-115300_A3.4云端已下单.zip",
+    "sha256": "2efbe2bea84ba00d99048f71773cf0e34b1a3de241b2cc500761ca1f7b2bb6bd",
+    "bytes": 6994527,
+    "crcPassed": true,
+    "entries": 39,
+    "allMemberHashesVerified": true
+  }
+}

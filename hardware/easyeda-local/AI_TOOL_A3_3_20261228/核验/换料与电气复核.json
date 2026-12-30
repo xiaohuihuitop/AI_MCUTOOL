@@ -1,0 +1,348 @@
+{
+  "old_archive": {
+    "file": "AI_TOOL_IO_A3_2_20261228-115906_A3_2_VCC在上.epro2",
+    "sha256": "d6a3006cb8f3bfcd5aea9c8bcac49064d9325a439809d8eeb7bf5698129360a4",
+    "size": 575593,
+    "documents": 147,
+    "crc_ok": true,
+    "schematic_pages": 9,
+    "pcb": "9443dd1f7dacbd7f"
+  },
+  "bom": {
+    "A3.2": {
+      "total": 46,
+      "rc": 22,
+      "rc_qty": 115,
+      "res": 17,
+      "caps": 5
+    },
+    "A3.3": {
+      "total": 44,
+      "rc": 20,
+      "rc_qty": 115,
+      "res": 15,
+      "caps": 5
+    }
+  },
+  "native_rows": 45,
+  "matching_refs": 179,
+  "pins": 534,
+  "physical_pads": 542,
+  "header": {
+    "1": [
+      39.35,
+      83.68
+    ],
+    "2": [
+      39.35,
+      81.14
+    ],
+    "3": [
+      39.35,
+      78.6
+    ],
+    "4": [
+      39.35,
+      76.06
+    ],
+    "5": [
+      39.35,
+      73.52
+    ]
+  },
+  "pinout": {
+    "1": "DAP_VCC",
+    "2": "SWDIO",
+    "3": "SWCLK",
+    "4": "NRST",
+    "5": "COMMON_GND"
+  },
+  "drc": [],
+  "erc": [
+    "Q1($3I97)",
+    "Q2($3I99)",
+    "Q3($3I101)",
+    "Q4($3I103)",
+    "Q5($3I105)",
+    "Q14($5I44)"
+  ],
+  "ratlines": 0,
+  "layers_equal": 8,
+  "connected": 130,
+  "changes": {
+    "R3": [
+      "5.1kΩ",
+      "5.1kΩ",
+      "C105580",
+      "C122969",
+      "RT0603BRD075K1L"
+    ],
+    "R4": [
+      "5.1kΩ",
+      "5.1kΩ",
+      "C105580",
+      "C122969",
+      "RT0603BRD075K1L"
+    ],
+    "R2": [
+      "4.7kΩ",
+      "5.1kΩ",
+      "C99782",
+      "C122969",
+      "RT0603BRD075K1L"
+    ],
+    "R81": [
+      "4.7kΩ",
+      "5.1kΩ",
+      "C99782",
+      "C122969",
+      "RT0603BRD075K1L"
+    ],
+    "R82": [
+      "4.7kΩ",
+      "5.1kΩ",
+      "C99782",
+      "C122969",
+      "RT0603BRD075K1L"
+    ],
+    "R110": [
+      "5.1kΩ",
+      "5.1kΩ",
+      "C105580",
+      "C122969",
+      "RT0603BRD075K1L"
+    ],
+    "R111": [
+      "5.1kΩ",
+      "5.1kΩ",
+      "C105580",
+      "C122969",
+      "RT0603BRD075K1L"
+    ],
+    "R99": [
+      "3.9kΩ",
+      "5.1kΩ",
+      "C728592",
+      "C122969",
+      "RT0603BRD075K1L"
+    ],
+    "R100": [
+      "1.5kΩ",
+      "1.96kΩ",
+      "C705741",
+      "C861213",
+      "RT0603BRD071K96L"
+    ],
+    "R101": [
+      "1.3kΩ",
+      "1.69kΩ",
+      "C705738",
+      "C861204",
+      "RT0603BRD071K69L"
+    ],
+    "R102": [
+      "1.15kΩ",
+      "1.5kΩ",
+      "C861192",
+      "C705741",
+      "RT0603BRD071K5L"
+    ]
+  },
+  "feedback": {
+    "A3.2": {
+      "R99_to_R102_ohm": [
+        3900.0,
+        1500.0,
+        1300.0,
+        1150.0
+      ],
+      "levels": [
+        {
+          "level": 1.8,
+          "nominal_V": 1.8,
+          "resistor_limits_V": [
+            1.7974025974025976,
+            1.8026026026026025
+          ],
+          "fb_and_R_limits_V": [
+            1.7794285714285716,
+            1.8206286286286286
+          ],
+          "delta_mV": 0.0,
+          "divider_mA": 0.3333333333333333,
+          "divider_mW": 0.6,
+          "upper_R_mW": 0.4333333333333333,
+          "output_mW_for_100mA_plus_divider": 180.60000000000002,
+          "model_48mOhm_drop_mV": 0.0
+        },
+        {
+          "level": 3.3,
+          "nominal_V": 3.3000000000000003,
+          "resistor_limits_V": [
+            3.2944055944055943,
+            3.3056056056056056
+          ],
+          "fb_and_R_limits_V": [
+            3.261461538461538,
+            3.3386616616616616
+          ],
+          "delta_mV": 4.440892098500626e-13,
+          "divider_mA": 0.717948717948718,
+          "divider_mW": 2.3692307692307697,
+          "upper_R_mW": 2.0102564102564107,
+          "output_mW_for_100mA_plus_divider": 332.36923076923085,
+          "model_48mOhm_drop_mV": 0.05538257049009232
+        },
+        {
+          "level": 5,
+          "nominal_V": 4.995652173913044,
+          "resistor_limits_V": [
+            4.986669851887243,
+            5.004652478565522
+          ],
+          "fb_and_R_limits_V": [
+            4.936803153368371,
+            5.054699003351177
+          ],
+          "delta_mV": -4.347826086956275,
+          "divider_mA": 1.1527313266443702,
+          "divider_mW": 5.758644757888614,
+          "upper_R_mW": 5.18227909456643,
+          "output_mW_for_100mA_plus_divider": 505.323862149193,
+          "model_48mOhm_drop_mV": 0.32211824218197904
+        }
+      ]
+    },
+    "A3.3": {
+      "R99_to_R102_ohm": [
+        5100.0,
+        1960.0,
+        1690.0,
+        1500.0
+      ],
+      "levels": [
+        {
+          "level": 1.8,
+          "nominal_V": 1.8010204081632655,
+          "resistor_limits_V": [
+            1.7984209667883138,
+            1.8036250536250535
+          ],
+          "fb_and_R_limits_V": [
+            1.7804367571204307,
+            1.8216613041613041
+          ],
+          "delta_mV": 1.0204081632654294,
+          "divider_mA": 0.25510204081632654,
+          "divider_mW": 0.45944398167430245,
+          "upper_R_mW": 0.3318929612661391,
+          "output_mW_for_100mA_plus_divider": 180.56148479800086,
+          "model_48mOhm_drop_mV": 0.0
+        },
+        {
+          "level": 3.3,
+          "nominal_V": 3.3098961478082356,
+          "resistor_limits_V": [
+            3.304281969690737,
+            3.3155215655215655
+          ],
+          "fb_and_R_limits_V": [
+            3.27123914999383,
+            3.3486767811767812
+          ],
+          "delta_mV": 9.896147808235778,
+          "divider_mA": 0.550960028982007,
+          "divider_mW": 1.8236204775238587,
+          "upper_R_mW": 1.5481404630328552,
+          "output_mW_for_100mA_plus_divider": 332.81323525834745,
+          "model_48mOhm_drop_mV": 0.04285442514229132
+        },
+        {
+          "level": 5,
+          "nominal_V": 5.009896147808236,
+          "resistor_limits_V": [
+            5.000885366294134,
+            5.018924968924969
+          ],
+          "fb_and_R_limits_V": [
+            4.950876512631193,
+            5.069114218614218
+          ],
+          "delta_mV": 9.896147808236222,
+          "divider_mA": 0.8842933623153404,
+          "divider_mW": 4.430217909396017,
+          "upper_R_mW": 3.988071228238346,
+          "output_mW_for_100mA_plus_divider": 505.4198326902196,
+          "model_48mOhm_drop_mV": 0.2482036712843083
+        }
+      ]
+    }
+  },
+  "cumind": {
+    "admission": "review",
+    "pending": [
+      {
+        "net": "BAT_IN_P",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "net": "CHG_IN_P",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "net": "COMMON_GND",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "net": "DUT_CHG_P",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "net": "EXT_IN_P",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "net": "LDO_VIN",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "net": "TOOL_3V3",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "net": "TYPEC_IN_5V",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "net": "VSEL_P",
+        "reason": "partialGeometry",
+        "inScope": false
+      },
+      {
+        "reason": "partialBodyGeometry",
+        "inScope": true
+      }
+    ],
+    "assembly": {
+      "checked": 166,
+      "parts": 179,
+      "evidence": "nativeBody48",
+      "overlaps": []
+    },
+    "issues": [],
+    "score": 68.1949330427565
+  },
+  "i2c": {
+    "external_r_max": 5105.099999999999,
+    "cap_limit_pF": 231.18440791186745,
+    "rise_example_100pF_ns": 432.55512300000004
+  }
+}

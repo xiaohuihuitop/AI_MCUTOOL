@@ -1,0 +1,297 @@
+{
+  "timestamp": "2026-12-28T12:01:07+08:00",
+  "project": "AI_TOOL_IO_A3_2",
+  "id": "53dc2f56a104ea396f2c6b311f8a6f89f4b6ed0d164fbe03dc2ef87c8782a665",
+  "eda": "4.1.140 HALF_OFFLINE",
+  "package": {
+    "file": "AI_TOOL_IO_A3_2.epro2",
+    "sha256": "d6a3006cb8f3bfcd5aea9c8bcac49064d9325a439809d8eeb7bf5698129360a4",
+    "size": 575593,
+    "documents": 147,
+    "crc_ok": true,
+    "schematic_pages": 9,
+    "pcb": "9443dd1f7dacbd7f"
+  },
+  "pcb_sha256": "b7a301f4df7466a908a52cdb27925c49155400abdd2d8e183570edde967ba7c2",
+  "identity_camera": {
+    "documentType": 3,
+    "uuid": "9443dd1f7dacbd7f",
+    "tabId": "9443dd1f7dacbd7f@53dc2f56a104ea396f2c6b311f8a6f89f4b6ed0d164fbe03dc2ef87c8782a665",
+    "parentProjectUuid": "53dc2f56a104ea396f2c6b311f8a6f89f4b6ed0d164fbe03dc2ef87c8782a665"
+  },
+  "live_ratlines": {
+    "project": "AI_TOOL_IO_A3_2",
+    "id": "53dc2f56a104ea396f2c6b311f8a6f89f4b6ed0d164fbe03dc2ef87c8782a665",
+    "doc": "9443dd1f7dacbd7f",
+    "status": "active",
+    "rr": {
+      "items": [],
+      "hasMore": false,
+      "total": 0
+    }
+  },
+  "eda_drc": [],
+  "eda_erc": [
+    {
+      "rule": "ATTRMATCHCODE",
+      "devices": [
+        "Q1($3I97)",
+        "Q2($3I99)",
+        "Q3($3I101)",
+        "Q4($3I103)",
+        "Q5($3I105)",
+        "Q14($5I44)"
+      ]
+    }
+  ],
+  "format_compatibility": {
+    "error": 0,
+    "warning": 15,
+    "info": 1,
+    "byCode": {
+      "SCHEMA_REQUIRED": 15,
+      "REF_UNVERIFIABLE": 1
+    }
+  },
+  "active_info": {
+    "c": 179,
+    "lines": 892,
+    "vias": 253,
+    "pours": 4
+  },
+  "pours_recalculated": [
+    [
+      "LDO_VIN",
+      2,
+      1
+    ],
+    [
+      "LDO_VIN",
+      1,
+      4
+    ],
+    [
+      "TOOL_3V3",
+      16,
+      1
+    ],
+    [
+      "COMMON_GND",
+      15,
+      68
+    ]
+  ],
+  "header": {
+    "1": "DAP_VCC",
+    "2": "SWDIO",
+    "3": "SWCLK",
+    "4": "NRST",
+    "5": "COMMON_GND"
+  },
+  "legend": {
+    "3": {
+      "5": "GND",
+      "4": "RST",
+      "3": "CLK",
+      "2": "DIO",
+      "1": "VCC"
+    },
+    "4": {
+      "5": "GND",
+      "4": "RST",
+      "3": "CLK",
+      "2": "DIO",
+      "1": "VCC"
+    }
+  },
+  "changes_from_pre": [
+    "PCB",
+    "FONT"
+  ],
+  "schematic_pages": 9,
+  "components": 179,
+  "logical_pins": 534,
+  "physical_pads": 542,
+  "unconnected_intentional": 16,
+  "terminal_count": 13,
+  "terminal_designators": [
+    "J4",
+    "J5",
+    "J6",
+    "J7",
+    "J8",
+    "J14",
+    "J15",
+    "J16",
+    "J17",
+    "J9",
+    "J10",
+    "J11",
+    "J13"
+  ],
+  "drill_text": {
+    "3": {
+      "vias": 253,
+      "text_hits": 0,
+      "minimum_hole_edge_to_ink_mm": 0.092195,
+      "all_screen_hits": 34
+    },
+    "4": {
+      "vias": 253,
+      "text_hits": 0,
+      "minimum_hole_edge_to_ink_mm": 0.00276,
+      "all_screen_hits": 0
+    }
+  },
+  "silkscreen": {
+    "3": {
+      "mask_count": 542,
+      "text_count": 90,
+      "designators": 20,
+      "text_gap_to_mask": 0.3349,
+      "frame_gap_to_mask": 0.3242,
+      "gap_to_mask_including_library": 0.0028,
+      "new_to_footprint_screen": 0.2129,
+      "label_to_graphics": 0.2239,
+      "label_pairs_below_0p26": [],
+      "margin": 0.49,
+      "min_ref_height_mm": 1.046,
+      "mark_extent_mm": {
+        "ESP32-S3": 1.175,
+        "电源": 1.707,
+        "状态": 1.696,
+        "SWD": 2.6,
+        "UART": 2.6,
+        "3.3V": 1.135,
+        "GND": 1.175,
+        "RST": 1.175,
+        "CLK": 1.175,
+        "DIO": 1.175,
+        "VCC": 1.175,
+        "TX": 1.112,
+        "RX": 1.112,
+        "G": 1.112,
+        "复位": 1.873,
+        "下载": 1.885,
+        "配置": 1.808,
+        "调试电源": 2.64,
+        "1.8 / 3.3 / 5V": 1.619,
+        "SWD VCC": 1.317,
+        "USB": 1.729,
+        "5V IN": 2.85,
+        "工具供电": 3.15,
+        "通信 + 调试": 1.941,
+        "VIN": 1.185,
+        "按": 1.558,
+        "键": 1.547,
+        "模": 1.553,
+        "拟": 1.558,
+        "电压采集": 2.86,
+        "0 - 15V": 1.39,
+        "ADC": 1.246,
+        "KEY1": 3.37,
+        "B": 1.395,
+        "A": 1.395,
+        "KEY2": 3.37,
+        "KEY3": 3.37,
+        "KEY4": 3.37,
+        "KEY5": 3.37,
+        "AIN1": 3.37,
+        "AIN2": 3.37,
+        "AIN3": 3.37,
+        "AIN4": 3.37,
+        "可调电源输入": 1.885,
+        "EXT IN": 2.85,
+        "电池输入": 1.95,
+        "BAT IN": 2.85,
+        "产品供电输出": 1.95,
+        "PWR OUT": 2.85,
+        "电": 1.842,
+        "流": 1.884,
+        "测": 1.808,
+        "量": 1.719,
+        "充电输出": 1.95,
+        "CHG OUT": 1.325,
+        "充电输入": 2.127
+      }
+    },
+    "4": {
+      "mask_count": 42,
+      "text_count": 212,
+      "designators": 159,
+      "text_gap_to_mask": 0.5243,
+      "frame_gap_to_mask": 1.5191,
+      "gap_to_mask_including_library": 0.5243,
+      "new_to_footprint_screen": null,
+      "label_to_graphics": 0.2591,
+      "label_pairs_below_0p26": [],
+      "margin": 0.59,
+      "min_ref_height_mm": 1.059,
+      "mark_extent_mm": {
+        "AI TOOL & MCU": 1.482,
+        "By xhh   V1.0": 1.427,
+        "KEY1": 1.337,
+        "B": 1.303,
+        "A": 1.303,
+        "KEY2": 1.337,
+        "KEY3": 1.337,
+        "KEY4": 1.337,
+        "KEY5": 1.337,
+        "AIN1": 1.337,
+        "G": 1.107,
+        "+": 1.15,
+        "AIN2": 1.337,
+        "AIN3": 1.337,
+        "AIN4": 1.337,
+        "GND": 1.107,
+        "RST": 1.107,
+        "CLK": 1.107,
+        "DIO": 1.107,
+        "VCC": 1.107,
+        "TX": 1.107,
+        "RX": 1.107,
+        "SWD": 1.274,
+        "UART 3.3V": 1.15,
+        "EXT IN": 1.431,
+        "-": 0.31,
+        "BAT IN": 1.431,
+        "PWR OUT": 1.431,
+        "CHG OUT": 1.431,
+        "5V CHG IN": 1.376,
+        "USB 5V": 1.268
+      }
+    }
+  },
+  "ui": [
+    {
+      "w": 406,
+      "extra": 0,
+      "bad": []
+    },
+    {
+      "w": 768,
+      "extra": 0,
+      "bad": []
+    },
+    {
+      "w": 985,
+      "extra": 0,
+      "bad": []
+    },
+    {
+      "w": 1210,
+      "extra": 0,
+      "bad": []
+    },
+    {
+      "w": 356,
+      "extra": 0,
+      "bad": []
+    },
+    {
+      "w": 1450,
+      "extra": 0,
+      "bad": []
+    }
+  ]
+}
