@@ -66,6 +66,7 @@ pydantic_core==2.50.4
 pydocket==0.28.0
 Pygments==2.21.0
 PyJWT==2.15.1
+pymodbus==3.13.0
 pyperclip==1.11.0
 pyserial==3.5
 pytest==8.4.2

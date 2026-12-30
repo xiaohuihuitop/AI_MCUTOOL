@@ -9,7 +9,7 @@ description = "MCU 开发辅助工具共享后台"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115,<1", "uvicorn>=0.34,<1", "httpx>=0.28,<1",
-  "pyserial>=3.5,<4", "pydantic>=2.10,<3", "fastmcp>=2.10,<3",
+  "pyserial>=3.5,<4", "pymodbus==3.13.0", "pydantic>=2.10,<3", "fastmcp>=2.10,<3",
   "esptool==5.2.0", "cryptography>=43", "packaging>=24",
 ]
 
