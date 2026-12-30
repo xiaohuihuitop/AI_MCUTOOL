@@ -1,6 +1,6 @@
 ---
 name: xhh-mcu-tool
-description: 使用 MCU TOOL 辅助板进行按键、供电与充电通路控制、3.3V UART交互，以及电压电流观察、记录和区间电量分析。通过共享MCP与桌面共用设备。支持配合 RIDEN RD6018 可调电源做电池模拟、处理 MKLink 调试线反向供电。MCU 烧录、SWD 调试和 RTT 由调试工具负责。
+description: 使用 MCU TOOL 辅助板控制按键、供电、充电和 3.3V UART，观察和记录电压电流、分析区间电量，或按现场步骤编写可独立运行的老化、充放电等测试脚本。支持配合 RIDEN RD6018 可调电源做电池模拟、处理 MKLink 调试线反向供电。MCU 烧录、SWD 调试和 RTT 由调试工具负责。
 metadata:
   version: "1.0.0"
 ---
@@ -13,12 +13,13 @@ metadata:
 
 ## 按任务开始
 
-首次使用先核对 `ping()` 和 `runtime_status()`；已有本客户端会话时沿用它。以下工具名省略客户端附加的命名空间。
+通过 MCP 使用工具板前先核对 `ping()` 和 `runtime_status()`。已有本客户端会话时沿用它。以下工具名省略客户端附加的命名空间。
 
 | 用户目标 | 最短执行路径与完成依据 |
 | --- | --- |
 | 外部电源为 RIDEN（睿登）RD6018，需要调压、限流或模拟低电 | 见 [RIDEN 电源控制](references/riden-power.md)。用本技能随附的脚本识别本次电源、设定并回读，再由工具板切换通路 |
 | 连接 MKLink 做断电重启、发现 SWD 反向供电或关电后仍有残压 | 见 [MKLink 断电操作](references/mklink-cooperation.md)。断开调试后另关下载器即时供电，再关主供电 |
+| 按现场步骤写可独立运行的测试脚本，或交付给同事运行 | 见[现场测试脚本](references/field-scripts.md)。先验证流程和产物，实机执行按用户授权范围进行 |
 | 查看当前设备、电压、电流 | `connect()` 附着已有后台 → `device_status()`；从 `latest` 读取六路值、单位、质量和时间。只读无需操作权 |
 | 执行已授权的按键、供电、充电或串口操作 | 核对状态 → `claim_control()` → 生成 UUID `request_id` 后调用相应工具 → `job_status()` 查终态，再观察被测设备响应 |
 | 保存测试过程 | 先查 `recording(action="status")`；开始记录要求已连接工具且持有操作权。按用户要求结束并核对最终状态与文件位置 |
