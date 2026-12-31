@@ -31,7 +31,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-desktop.ps
 }
 ```
 
-4. 脚本会安装整个Skill；手动安装时将 `xhh-mcu-tool` 文件夹放进客户端Skill目录，保留`references/`和`agents/`。Codex新安装采用用户`.agents/skills/`，本机已有`.codex/skills/`副本时原地更新。其他客户端使用各自安装方式。
+4. 脚本会安装整个Skill；手动安装时将 `xhh-mcu-tool` 文件夹放进客户端Skill目录，保留 `references/`、`scripts/` 和 `agents/`。Codex新安装采用用户`.agents/skills/`，本机已有`.codex/skills/`副本时原地更新。其他客户端使用各自安装方式。
 5. MCP 可用后先调用 `ping()`、`runtime_status()`，再 `connect()` 附着。桌面已经连接工具板时复用它；没有连接时只返回未连接状态，不自行选硬件。
 
 软件升级先按桌面流程正常退出旧版及共享后台，再安装新版。版本不一致时先统一软件版本，不绕过版本检查。
