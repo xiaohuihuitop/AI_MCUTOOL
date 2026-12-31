@@ -1,0 +1,3 @@
+pyocd==0.44.1
+intelhex==2.3.0
+pyelftools==0.32
