@@ -9,6 +9,9 @@ use std::{io::Write, path::PathBuf, sync::{atomic::{AtomicBool, Ordering}, Mutex
 use tauri::{menu::{Menu, MenuItem}, tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
+// AI:仅独立预览构建使用此应用标识，正式版保持原数据目录和更新通道。
+const A34_PREVIEW: &str = "cn.mcutool.a34.swio";
+
 struct DesktopState {
     backend: Mutex<Option<Backend>>,
     error: Mutex<Option<String>>,
@@ -123,6 +126,15 @@ async fn desktop_save_waveform(app: AppHandle, filename: String, content: String
 }
 
 #[tauri::command]
+/// AI:保存终端当前日志。@param app 桌面实例。@param filename 默认文件名。@param content 文本快照。@return 成功、取消或错误说明。
+async fn desktop_save_rtt(app: AppHandle, filename: String, content: String) -> Result<bool, String> {
+    if !filename.starts_with("MCUTOOL-RTT-") || !filename.ends_with(".txt") || filename.contains(['/', '\\', '\0', ':']) || content.len() > 1024 * 1024 {
+        return Err("日志内容或名称不合法".into());
+    }
+    save_text(&app, &filename, content, "RTT 日志", "txt", "RTT 日志").await
+}
+
+#[tauri::command]
 /// AI:仅通过用户选择的保存路径导出按键脚本。@param app 桌面实例。@param content 脚本 JSON。@return 保存成功为 true，取消为 false。
 async fn desktop_save_key_scripts(app: AppHandle, content: String) -> Result<bool, String> {
     if content.len() > 1024 * 1024 || serde_json::from_str::<Value>(&content).is_err() {
@@ -177,7 +189,9 @@ fn keepalive(app: AppHandle) {
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments == ["--version"] { println!("{}", env!("CARGO_PKG_VERSION")); return; }
-    let parsed = Settings::load(&arguments);
+    let context = tauri::generate_context!();
+    let preview = context.config().identifier == A34_PREVIEW;
+    let parsed = Settings::load(&arguments, preview);
     let config_error = parsed.as_ref().err().cloned();
     // AI:无效配置仅展示错误页，不据此启动另一数据目录或后台。
     let settings = parsed.unwrap_or(Settings { data_dir: PathBuf::new(), port: 5210, test_mode: false, hidden: false });
@@ -186,18 +200,21 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+        .plugin(tauri_plugin_single_instance::init(move |app, args, _| {
             let state = app.state::<DesktopState>();
-            match Settings::load(&args.into_iter().skip(1).collect::<Vec<_>>()) {
+            match Settings::load(&args.into_iter().skip(1).collect::<Vec<_>>(), preview) {
                 Ok(request) if request.data_dir == state.settings.data_dir && request.port == state.settings.port && request.test_mode == state.settings.test_mode => show_main(app),
                 _ => show_error(app, "工作台已打开。若要改用其他记录目录，请先明确退出当前桌面端。"),
             }
         }))
         .manage(DesktopState { backend: Mutex::new(None), error: Mutex::new(config_error.clone()), exit_pending: AtomicBool::new(false), checking_update: AtomicBool::new(false), update_status: Mutex::new(updates::Status::Idle), exiting: AtomicBool::new(false), settings })
-        .invoke_handler(tauri::generate_handler![desktop_context, desktop_start_status, desktop_exit, desktop_stop, desktop_export, desktop_save_recording, desktop_save_waveform, desktop_save_key_scripts, updates::desktop_update_status, updates::desktop_prepare_update, updates::desktop_download_full_update, updates::desktop_install_update])
+        .invoke_handler(tauri::generate_handler![desktop_context, desktop_start_status, desktop_exit, desktop_stop, desktop_export, desktop_save_recording, desktop_save_waveform, desktop_save_rtt, desktop_save_key_scripts, updates::desktop_update_status, updates::desktop_prepare_update, updates::desktop_download_full_update, updates::desktop_install_update])
         .setup(move |app| {
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                .title("MCU TOOL · 设备工作台").inner_size(1280.0, 900.0).min_inner_size(920.0, 680.0)
+                // AI:让 WebView2 将用户拖入的固件作为网页文件交付，后台不接受本地文件路径。
+                .disable_drag_drop_handler()
+                .title(if preview { "MCU TOOL · A3.4 SWIO 预览" } else { "MCU TOOL · 设备工作台" })
+                .inner_size(1280.0, 900.0).min_inner_size(920.0, 680.0)
                 .visible(!hidden).center()
                 .on_navigation(move |url| url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") ||
                     (url.scheme() == "http" && url.host_str() == Some("127.0.0.1") && url.port() == Some(allowed_port)))
@@ -213,13 +230,14 @@ fn main() {
                 }
             });
             let show = MenuItem::with_id(app, "show", "显示工作台", true, None::<&str>)?;
-            let update = MenuItem::with_id(app, "update", "检查更新…", true, None::<&str>)?;
+            let update = MenuItem::with_id(app, "update", if preview { "A3.4 SWIO 预览" } else { "检查更新…" }, !preview, None::<&str>)?;
             let export = MenuItem::with_id(app, "export", "导出诊断日志…", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "退出桌面端（后台继续运行）", true, None::<&str>)?;
             let stop = MenuItem::with_id(app, "stop", "停止后台并退出", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &update, &export, &exit, &stop])?;
             let tray = TrayIconBuilder::with_id("main").icon(app.default_window_icon().ok_or("缺少应用图标")?.clone())
-                .tooltip("MCU TOOL · 关闭窗口后继续运行").menu(&menu).show_menu_on_left_click(false)
+                .tooltip(if preview { "MCU TOOL · A3.4 SWIO 预览" } else { "MCU TOOL · 关闭窗口后继续运行" })
+                .menu(&menu).show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event { show_main(tray.app_handle()); }
                 })
@@ -265,6 +283,6 @@ fn main() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("MCU TOOL桌面窗口初始化失败");
 }

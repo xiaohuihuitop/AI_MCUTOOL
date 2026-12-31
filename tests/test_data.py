@@ -15,6 +15,21 @@ def test_history_reports_exact_overwrite_without_consuming_other_reader():
     assert history.read(4)["items"] == [{"value": 50, "cursor": 5}]
 
 
+def test_history_reads_only_requested_window_after_rollover():
+    """AI:核对缓存两端及中段分页，最新游标不再遍历旧记录。@return 无。"""
+    history = History(capacity=6000)
+    for value in range(6200):
+        history.append({"value": value})
+    for after in (0, 200, 201, 3140, 3199, 5999, 6185, 6200):
+        page = history.read(after, 15)
+        assert [item["value"] for item in page["items"]] == list(range(max(200, after), min(6200, max(200, after) + 15)))
+        assert page["next"] == min(6200, max(200, after) + 15)
+        assert page["lost"] == max(0, 200 - after)
+    tiny = History(byte_limit=1)
+    tiny.append({"value": 1})
+    assert tiny.read() == {"items": [], "next": 1, "lost": 1}
+
+
 def test_backend_restart_marks_unfinished_journal_unknown(tmp_path):
     """AI:持久任务重启后保留未知，不重新执行。@param tmp_path 数据目录。@return 无。"""
     path = tmp_path / "jobs.sqlite3"

@@ -13,6 +13,7 @@ from .errors import ToolError
 from .firmware_update import FirmwareUpdate, flash_application, usb_port
 from .locking import ProcessLock
 from .protocol import MEASUREMENT_BATCH, response_result, validate_telemetry
+from .target import Target
 from .transports import HttpTransport, UsbTransport, normalize_http_address
 from .validation import READ_METHODS, RESOURCES, validate
 
@@ -24,8 +25,10 @@ KEY_LOOP_CHUNK_MS = 600000  # AI:每轮持续按键仍遵守固件的单次最�
 class Runtime:
     """AI:持有一台工具的连接、公共状态、操作会话与数据。"""
 
-    def __init__(self, data_dir: Path, *, transport_factory=None, test_mode=False):
-        """AI:创建未连接后台。@param data_dir 数据目录；transport_factory 测试注入；test_mode 显式测试标识。@return 无。"""
+    def __init__(self, data_dir: Path, *, transport_factory=None, test_mode=False, probe_factory=None, loader_factory=None):
+        """AI:创建未连接后台。@param data_dir 数据目录。@param transport_factory 测试传输。@param test_mode 显式测试标识。
+        @param probe_factory 测试探针。@param loader_factory 测试加载器。@return 无。
+        """
         self.data_dir = data_dir.resolve()
         self.instance_id = uuid.uuid4().hex
         self.controller = uuid.uuid4().hex
@@ -50,6 +53,7 @@ class Runtime:
         self.jobs = JobStore(self.data_dir / "jobs.sqlite3")
         self.recorder = Recorder(self.data_dir)
         self.active_jobs: dict[str, str] = {}
+        self.swd_request: str | None = None  # AI:到下一次调试操作前，保留本次请求的受理号和最终结果。
         self.key_started: dict[str, asyncio.Event] = {}  # AI:板上动作编号就绪后，才能按原请求松开按键。
         self.key_finished = asyncio.Event()  # AI:释放后立即通知工作台，避免连续点按受常规刷新间隔限制。
         self.key_loop_stops: set[str] = set()
@@ -58,6 +62,7 @@ class Runtime:
         self.stopping = False
         self.closing = False
         self.firmware = FirmwareUpdate(self.data_dir)
+        self.target = Target(self, probe_factory, loader_factory)
 
     async def start(self):
         """AI:启动独立采集调度。@return 无，不连接设备。"""
@@ -92,6 +97,7 @@ class Runtime:
         """AI:只退出本客户端。@param token 私有会话。@return 退出结果。"""
         if token in self.sessions:
             self.sessions[token]["deadline"] = 0
+            self.target.images.pop(token, None)
         return {"detached": True, "outputs_changed": False}
 
     def require_owner(self, token: str):
@@ -128,7 +134,7 @@ class Runtime:
             self.check_firmware_idle()
             if self.connected:
                 raise ToolError("ALREADY_CONNECTED", "已有工具连接，请使用共享状态；更换设备前明确断开")
-            if self.active_jobs:
+            if self.active_jobs or self.target.status["active"]:
                 raise ToolError("BUSY", "任务仍在收尾，不能更换连接")
             return await self._connect_locked(spec)
 
@@ -197,6 +203,7 @@ class Runtime:
             if not self.connected or (transport is not None and self.transport is not transport):
                 return
             self.connected = self.device_claimed = False
+            self.target.link_lost()
             self.last_error = error.as_dict()
             self.control_revision += 1
             self._event("connection_lost", error.message, error=error.as_dict())
@@ -244,6 +251,7 @@ class Runtime:
         """AI:显式释放操作权，输出保持。@param token 持有会话。@return 状态。"""
         async with self.operation_lock:
             self.require_owner(token)
+            self.check_swd_idle(leaving=True)
             if self.active_jobs:
                 raise ToolError("BUSY", "等待在途动作结束后再释放操作权")
             if self.device_claimed and self.connected:
@@ -262,6 +270,7 @@ class Runtime:
             self.check_firmware_idle()
             if self.owner:
                 self.require_owner(token)
+            self.check_swd_idle(leaving=True)
             if self.active_jobs:
                 raise ToolError("BUSY", "动作正在执行，等待完成后断开")
             async with self.connection_lock:
@@ -281,16 +290,36 @@ class Runtime:
             self._event("disconnected", "设备通信已断开，板上输出未改变")
             return self.snapshot()
 
+    def check_swd_idle(self, *, leaving=False):
+        """AI:保护正在使用的调试口。@param leaving 仅结束当前通信或交还操作权。@return 无，可能影响调试时拒绝。"""
+        if self.target.status["active"] or "swd" in self.active_jobs.values():
+            raise ToolError("BUSY", "请等待烧录结束并停止 RTT 接收")
+        # AI:只读旁观者可以结束通信。持有板端操作权时两种连接都要先关闭调试口。
+        if leaving and not self.device_claimed:
+            return
+        if self.connected and "swd.configure" in self.info.get("capabilities", []):
+            swd = self.device_state.get("swd")
+            if (not isinstance(swd, dict) or time.monotonic() - self.last_state_at > 3
+                    or type(swd.get("voltage_mv")) is not int or swd["voltage_mv"] != 0
+                    or swd.get("supply") is not False or swd.get("ready") is not False or swd.get("dap_active") is not False):
+                raise ToolError("BUSY", "请先在“烧录与 RTT”中关闭 SWIO 调试口和对外供电")
+
     def check_firmware_idle(self):
         """AI:保护已受理的写入和重连。@return 无，升级占用时拒绝更换设备或退出。"""
         if self.firmware.status["phase"] in ("installing", "reconnecting"):
             raise ToolError("BUSY", "工具板正在升级或重连，请等待结果")
+
+    def check_firmware_transport(self):
+        """AI:现有升级器按 USB Serial/JTAG 的固定设备标识重连，不能用于复合 USB。@return 无，未适配时拒绝。"""
+        if self.connected and self.info.get("hardware_revision") == "A3.4":
+            raise ToolError("FIRMWARE_UNSUPPORTED", "A3.4 工具板自身升级尚未开放，可单独使用目标烧录")
 
     async def prepare_firmware(self, token: str, retry: bool):
         """AI:为工作台当前设备准备正式包。@param token 会话。@param retry 明确复查。@return 当前阶段。"""
         async with self.operation_lock:
             self.session(token)
             self.check_firmware_idle()
+            self.check_firmware_transport()
             if not self.connected or self.test_mode or self.info.get("test_device"):
                 raise ToolError("NOT_CONNECTED", "请先连接实际工具板")
             self.firmware.prepare(self.info, retry=retry)
@@ -301,6 +330,8 @@ class Runtime:
         async with self.operation_lock, self.connection_lock:
             self.require_owner(token)
             update = self.firmware
+            self.check_firmware_transport()
+            self.check_swd_idle()
             if self.test_mode or not self.connected or not self.device_claimed or self.connection.get("kind") != "usb":
                 raise ToolError("INVALID_CONNECTION", "请通过 USB 连接工具板并取得操作权")
             target = update.status.get("target", {})
@@ -398,14 +429,31 @@ class Runtime:
                 raise ToolError("NOT_FOUND", "该按键操作已结束或不存在")
             if resource != "cancel" and resource in self.active_jobs.values():
                 raise ToolError("BUSY", "该功能仍有在途动作，未排队新操作")
+            if (method in ("power.select", "charge.set", "charge.run", "outputs.run")
+                    or (resource == "network" and self.connection["kind"] == "http")):
+                self.check_swd_idle()
+            image = None
+            if resource == "swd":
+                self.check_firmware_idle()
+                async with self.connection_lock:
+                    board = await self._rpc("device.status")
+                    self.require_owner(token)
+                    image = self.target.guard(method, token, params, board)
+                    self.device_state, self.last_state_at = board, time.monotonic()
             record = self.jobs.accept(request_id, fingerprint, {
                 "method": method, "params": {k: ("[已隐藏]" if k == "password" else v) for k, v in params.items()},
+                **({"transport": self.connection["kind"]} if resource == "swd" else {}),
                 "device_id": self.info["device_id"], "boot_id": self.info["boot_id"],
                 "actor": self.sessions[token]["name"], "actor_id": self.sessions[token]["id"], "action_id": None})
             self.active_jobs[request_id] = resource
+            if resource == "swd":
+                self.swd_request = request_id
             if resource == "keys":
                 self.key_started[request_id] = asyncio.Event()
             self._event("command_accepted", "操作请求已记录", job=record)
+            if method in ("target.flash", "target.rtt"):
+                self.target.start(record, image)
+                return record
             task = asyncio.create_task(self._run_job(request_id, method, params))
             self.job_tasks.add(task)
             task.add_done_callback(self.job_tasks.discard)
@@ -429,6 +477,14 @@ class Runtime:
                 result = await self._stop_keys(request_id, params["request_id"])
             else:
                 result = await self._rpc(method, params, request_id=request_id, mutation=True)
+            if method == "swd.configure":
+                if (result.get("target") != params["target"] or type(result.get("voltage_mv")) is not int
+                        or result["voltage_mv"] != params["voltage_mv"] or result.get("dap_active") is not False
+                        or type(result.get("can_enable")) is not bool or (params["voltage_mv"] and result["can_enable"])
+                        or result.get("supply") is not params["supply"] or result.get("ready") is not bool(params["voltage_mv"])
+                        or type(result.get("revision")) is not int or result["revision"] == params["swd_revision"]):
+                    raise ToolError("DEVICE_IO", "调试口状态未确认，请检查实际输出，未重发命令")
+                self.device_state = {**self.device_state, "swd": result}
             if "action_id" in result:
                 self.jobs.update(request_id, action_id=result["action_id"], result=result)
                 if method == "keys.run":
@@ -461,6 +517,10 @@ class Runtime:
             with suppress(ToolError):
                 self.jobs.update(request_id, state="unknown", error=self.last_error)
         finally:
+            if method == "swd.configure" and not confirmed_terminal:
+                # AI:回执损坏时开关可能已动作。下一次有效状态到达前，不能按旧的关闭状态放行电源切换。
+                self.device_state = {**self.device_state, "swd": None}
+                self.last_state_at = 0
             self.active_jobs.pop(request_id, None)
             started = self.key_started.pop(request_id, None)
             if started:
@@ -637,6 +697,7 @@ class Runtime:
         except ToolError as exc:
             if exc.code in ("NOT_OWNER", "OWNER_EXPIRED"):
                 self.device_claimed = False
+                self.target.link_lost()
                 self.control_revision += 1
                 self._event("device_control_lost", "设备操作权已失效，请核对状态后显式取得操作权")
             raise
@@ -661,6 +722,7 @@ class Runtime:
                         last_renew = now
                     if now - last_status >= 0.5:
                         self.device_state = await self._rpc("device.status")
+                        self.target.observe(self.device_state)
                         self.last_state_at = time.monotonic()
                         last_status = now
                     packet = await self._rpc("telemetry.read", dict(self.cursors))
@@ -687,6 +749,12 @@ class Runtime:
     def snapshot(self) -> dict:
         """AI:返回公共状态，不暴露令牌或控制秘密。@return 状态快照，未采集值不会补零。"""
         now, wall = time.monotonic(), time.time()
+        # AI:长期运行只保留最近登记的 30 个离线客户端。在线会话和待交接的操作者始终保留。
+        if len(self.sessions) > 30:
+            expired = [key for key, row in self.sessions.items() if key != self.owner and row["deadline"] <= now]
+            for key in expired[:-30]:
+                self.sessions.pop(key)
+                self.target.images.pop(key, None)
         clients = [{k: v for k, v in session.items() if k != "deadline"} | {"active": session["deadline"] > now}
                    for session in self.sessions.values()]
         owner = self.sessions.get(self.owner)
@@ -699,9 +767,9 @@ class Runtime:
                 age = max(age, (device_time - item["t_us"]) / 1000)
             latest[channel] = {**item, "age_ms": round(age), "stale": not self.connected or age > 3000}
         jobs = self.jobs.recent(30)
-        # AI:长时间按住或循环时，保留当前按键任务，不能让后续串口等操作挤掉停止入口。
-        for request_id in self.key_started:
-            if not any(job["request_id"] == request_id for job in jobs):
+        # AI:串口操作不能挤掉按键停止入口或烧录结果，尤其是完成后继续接收 RTT 时。
+        for request_id in (*self.key_started, self.swd_request):
+            if request_id and not any(job["request_id"] == request_id for job in jobs):
                 jobs.append(self.jobs.get(request_id))
         return {"version": __version__, "instance_id": self.instance_id, "test_mode": self.test_mode, "stopping": self.stopping or self.closing,
                 "connected": self.connected, "connection": self.connection, "device": self.info,
@@ -710,11 +778,14 @@ class Runtime:
                 "control": {"owner": {k: v for k, v in owner.items() if k != "deadline"} if owner else None,
                             "owner_active": bool(owner and owner["deadline"] > now), "revision": self.control_revision, "device_claimed": self.device_claimed},
                 "clients": clients, "latest": latest, "last_error": self.last_error, "firmware_update": dict(self.firmware.status),
-                "recording": self.recorder.status(), "jobs": jobs, "last_data_at": self.last_data_at}
+                "target": dict(self.target.status), "recording": self.recorder.status(), "jobs": jobs, "last_data_at": self.last_data_at}
 
     def data(self, token: str, kind: str, after: int, limit: int):
         """AI:读取共享历史。@param token 会话；kind 数据类型；after 游标；limit 条数。@return 带后台身份的记录。"""
         self.session(token)
+        # AI:RTT 由正在查看终端的客户端按需读取，不向每个测量页面推送大块日志。
+        if kind == "rtt":
+            return {**self.target.history.read(after, limit), "instance_id": self.instance_id}
         if kind not in self.histories:
             raise ToolError("INVALID_PARAMS", "未知数据类型")
         return {**self.histories[kind].read(after, limit), "instance_id": self.instance_id}
@@ -743,6 +814,8 @@ class Runtime:
         """AI:检查全局退出条件并释放本后台写权。@param token 明确发起退出的客户端。@return 退出确认，不改变输出。"""
         async with self.operation_lock:
             session = self.session(token)
+            # AI:桌面更新不能强停调试口，即使烧录已结束，仍可能在给目标供电或接收 RTT。
+            self.check_swd_idle(leaving=not update)
             if update:
                 if session["kind"] != "desktop":
                     raise ToolError("NOT_OWNER", "请从桌面工作台安装更新")
@@ -827,6 +900,7 @@ class Runtime:
 
     async def close(self):
         """AI:结束后台等待，保留未知结果，不向硬件发送复位或关闭输出。@return 无。"""
+        await self.target.close()
         if self.firmware.task:
             if self.firmware.status["phase"] not in ("installing", "reconnecting"):
                 self.firmware.task.cancel()

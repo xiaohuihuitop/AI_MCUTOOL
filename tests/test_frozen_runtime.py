@@ -6,6 +6,7 @@ from pathlib import Path
 import socket
 import subprocess
 import time
+import httpx
 import pytest
 from fastmcp import Client
 
@@ -32,6 +33,27 @@ def test_frozen_runtime_and_mcp_share_one_process_without_development_path(tmp_p
         started = call('start',*args)
         assert started.returncode == 0, started.stderr
         identity = json.loads(started.stdout)['instance_id']
+        # AI:在没有开发环境路径的后台核对 USB 运行库、已装芯片包以及真正的离线文件解析。
+        info = json.loads((data/'runtime.json').read_text(encoding='utf-8'))
+        with httpx.Client(base_url=info['url'], headers={'Authorization':'Bearer '+info['token']},
+                          trust_env=False, timeout=30) as http:
+            sid = http.post('/api/sessions',json={'name':'调试环境核验','kind':'web'}).json()['session_id']
+            http.headers['X-Session-ID'] = sid
+            try:
+                rows = http.get('/api/target/profiles').json()['profiles']
+                assert {row['name'] for row in rows} >= {'PY32F030x8','STM32F103C8'}
+                for row in rows:
+                    response = http.get('/api/target/check',params={'target':row['name']}).json()
+                    if row['installed']:
+                        assert response.get('pyocd') == '0.44.1', response
+                    else:
+                        assert response['error']['code'] == 'PACK_MISSING'
+                image = http.post('/api/target/image', params={'target':'PY32F030x8','filename':'验证.hex'},
+                                  content=b':020000040800F2\n:0C0000000020002009000008FEE70000BE\n:00000001FF\n')
+                assert image.json().get('size') == 12, image.text
+                assert not http.get('/api/status').json()['connected']
+            finally:
+                http.delete('/api/sessions/current')
         repeated = call('start',*args)
         assert repeated.returncode == 0, repeated.stderr
         assert json.loads(repeated.stdout)['instance_id'] == identity

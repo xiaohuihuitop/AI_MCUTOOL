@@ -225,7 +225,7 @@ pub fn desktop_download_full_update(app: AppHandle, version: String, size: u64) 
 /// AI:串行启动检查，确认信息只供当前一次使用。@param app 工作台。@param manual 是否手动检查。@param consent 完整包确认记录。@return 无。
 fn start_check(app: AppHandle, manual: bool, consent: Option<(String,u64)>) {
     let state = app.state::<DesktopState>();
-    if state.settings.test_mode { return; }
+    if state.settings.test_mode || app.config().identifier == crate::A34_PREVIEW { return; }
     if manual { show_main(&app); }
     if state.checking_update.swap(true, Ordering::SeqCst) { return; }
     // AI:断网或安装占用后已验签的缓存仍可复用；只有缺少可用缓存时才跳过旧文件。
@@ -250,6 +250,7 @@ fn start_check(app: AppHandle, manual: bool, consent: Option<(String,u64)>) {
 pub async fn desktop_install_update(app: AppHandle, version: String) -> Result<(), String> {
     let state = app.state::<DesktopState>();
     if state.settings.test_mode { return Err("测试模式无法安装正式更新".into()); }
+    if app.config().identifier == crate::A34_PREVIEW { return Err("开发预览无法安装正式更新".into()); }
     if state.checking_update.swap(true, Ordering::SeqCst) { return Err("工具更新正在处理中".into()); }
     let worker = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {

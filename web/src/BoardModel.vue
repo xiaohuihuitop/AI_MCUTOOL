@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import type { Snapshot } from './api'
+import A34Board from './A34Board.vue'
 
 const props = defineProps<{ snapshot: Snapshot | null; live: boolean; receivedAt: number }>()
 const now = ref(performance.now())
@@ -29,8 +30,9 @@ const direction = computed(() => {
       i.value === null || !Number.isFinite(i.value)) return 0
   return Math.sign(i.value)
 })
-// AI:元件面坐标取自交付 PCB 布局及 Issue #7 的俯视预览。图中不显示器件位号。
-const keys = [57,83,109,135,161]
+// AI:首次离线查看新板布局，识别到旧工具板后按其实际接口绘制。
+const a34 = computed(() => !props.snapshot?.device?.device_id || props.snapshot.device.hardware_revision === 'A3.4')
+const keys = [57,83,109,135,161], inputs = [203,236,269,302]
 const bottom = [{x:125,name:'可调电源'},{x:203,name:'真实电池'},{x:284,name:'产品供电'},
                 {x:353,name:'产品充电'},{x:427,name:'充电器 5V'}]
 const routes = computed(() => {
@@ -47,8 +49,12 @@ const routes = computed(() => {
 
 <template>
   <section class="panel board-panel" aria-label="工具板实时状态">
-    <div class="panel-title"><h2>工具板实时状态</h2><span class="hint">{{ confirmed ? '元件面俯视' : '状态未更新' }}</span></div>
-    <div class="board-surface">
+    <div class="panel-title">
+      <h2>工具板实时状态 <span v-if="a34" class="badge">A3.4</span></h2>
+      <span class="hint">{{ confirmed ? '元件面俯视' : a34 && !snapshot?.device?.device_id ? '布局预览 · 未连接' : '状态未更新' }}</span>
+    </div>
+    <A34Board v-if="a34" :snapshot="snapshot" :board="confirmed" :key-mask="keyMask" :direction="direction"/>
+    <div v-else class="board-surface">
       <svg viewBox="15 15 640 490" role="img" aria-label="工具板供电、充电和五路按键触点状态">
         <defs>
           <g id="board-terminal"><rect x="-9" y="-6" width="18" height="12" rx="2" fill="#2b423c" stroke="#d1bb8f"/><circle cx="-4" r="2.3" fill="#e7ce9b"/><circle cx="4" r="2.3" fill="#e7ce9b"/></g>
@@ -56,7 +62,7 @@ const routes = computed(() => {
         <rect x="86" y="32" width="396.5" height="349.3" rx="7" fill="#204f48" stroke="#153b36"/>
         <g fill="#455e54" stroke="#728c79" aria-hidden="true">
           <rect v-for="y in keys" :key="y" x="406" :y="y-5" width="20" height="10" rx="2"/>
-          <rect v-for="y in [205,238,271,304]" :key="y" x="373" :y="y-4" width="13" height="8" rx="1"/>
+          <rect v-for="y in inputs" :key="y" x="373" :y="y-2" width="13" height="8" rx="1"/>
           <rect x="273" y="277" width="23" height="12" rx="2"/><rect x="276" y="318" width="17" height="9" rx="1"/>
         </g>
         <rect x="126" y="48" width="84" height="74" rx="4" fill="#a4b4a9" stroke="#d3ddd1"/>
@@ -76,7 +82,7 @@ const routes = computed(() => {
           <circle cx="526" r="2.6" class="contact"/><circle cx="554" r="2.6" class="contact"/>
           <text x="582" y="5">KEY{{ k+1 }}</text>
         </g>
-        <g v-for="(y,k) in [203,236,269,302]" :key="y" :transform="`translate(0,${y})`">
+        <g v-for="(y,k) in inputs" :key="y" :transform="`translate(0,${y})`">
           <use href="#board-terminal" transform="translate(464 0) rotate(90)"/>
           <path d="M471 0H518" class="lead"/><text x="526" y="5">电压 {{ k+1 }}</text>
         </g>

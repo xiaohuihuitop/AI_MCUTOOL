@@ -2,9 +2,12 @@
 import math
 import re
 from .errors import ToolError
+from .target_image import CLOCKS, profile_for
+from .target_rtt import validate_rtt
 
 READ_METHODS = {"device.info", "device.status", "network.status", "calibration.get", "action.get"}
 RESOURCES = {"power.select": "power", "charge.set": "power", "charge.run": "power", "charge.cancel": "cancel", "timing.set": "power",
+             "swd.configure": "swd", "target.flash": "swd", "target.rtt": "swd",
              "outputs.run": "power", "outputs.cancel": "cancel",
              "keys.run": "keys", "keys.loop": "keys", "keys.stop": "cancel", "action.cancel": "cancel", "uart.configure": "uart", "uart.tx": "uart",
              "uart.write": "uart", "calibration.set": "measurement", "network.configure": "network", "network.connect": "network"}
@@ -24,6 +27,33 @@ def validate(method: str, params: dict) -> None:
     valid, fields = False, set()
     if method in {"device.info", "device.status", "network.status", "calibration.get", "network.connect"}:
         valid = True
+    elif method in ("swd.configure", "target.flash", "target.rtt"):
+        fields = {"device_id", "boot_id", "swd_revision"}
+        valid = (all(isinstance(params.get(k), str) and 0 < len(params[k]) <= 64 for k in ("device_id", "boot_id"))
+                 and integer(params.get("swd_revision"), 0, 0xffffffff))
+        if method == "swd.configure":
+            fields.update(("target", "voltage_mv", "supply", "wiring_confirmed", "confirm_5v"))
+            voltage = params.get("voltage_mv")
+            valid = (valid and type(voltage) is int and voltage in (0, 1800, 3300, 5000)
+                     and type(params.get("supply")) is bool and (voltage != 0 or not params["supply"])
+                     and params.get("wiring_confirmed") is (voltage != 0)
+                     and params.get("confirm_5v") is (voltage == 5000)
+                     and (voltage != 0 or params.get("target") == ""))
+            if valid and voltage and voltage not in profile_for(params.get("target")).levels_mv:
+                raise ToolError("INVALID_VOLTAGE", "该型号不支持所选调试电平")
+        else:
+            fields.update(("target", "hz", "rtt"))
+            profile = profile_for(params.get("target"))
+            valid = valid and type(params.get("hz")) is int and params["hz"] in CLOCKS
+            if method == "target.flash":
+                fields.update(("sha256", "confirm_flash"))
+                valid = (valid and params.get("confirm_flash") is True and isinstance(params.get("sha256"), str)
+                         and re.fullmatch("[0-9a-f]{64}", params["sha256"]) is not None)
+            rtt = params.get("rtt")
+            if method == "target.rtt" or rtt is not None:
+                if not isinstance(rtt, dict) or set(rtt) != {"channel", "address"}:
+                    raise ToolError("INVALID_RTT", "请指定 RTT 通道和控制块定位方式")
+                validate_rtt(profile, rtt["channel"], rtt["address"])
     elif method == "power.select":
         fields = {"source"}
         valid = params.get("source") in ("off", "battery", "external")

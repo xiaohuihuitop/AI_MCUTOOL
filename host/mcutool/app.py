@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from serial.tools import list_ports
 from .errors import ToolError
 from .runtime import Runtime
+from .target_image import CLOCKS, MAX_FILE_SIZE, PROFILES
 from . import __version__
 from .diagnostics import diagnostic_archive
 from .paths import web_dist
@@ -82,10 +83,19 @@ class FirmwareInstallInput(Input):
     version: str
 
 
-def create_app(data_dir: Path, *, token: str | None = None, transport_factory=None, test_mode=False) -> FastAPI:
-    """AI:创建本地应用。@param data_dir 数据目录；token 后台凭据；transport_factory 测试注入；test_mode 测试模式。@return 应用。"""
+class TargetStopInput(Input):
+    """AI:只允许停止当前确认的 RTT 采集。"""
+    request_id: str = Field(min_length=1, max_length=64)
+
+
+def create_app(data_dir: Path, *, token: str | None = None, transport_factory=None, test_mode=False,
+               probe_factory=None, loader_factory=None) -> FastAPI:
+    """AI:创建本地应用。@param data_dir 数据目录。@param token 后台凭据。@param transport_factory 测试传输。
+    @param test_mode 测试模式。@param probe_factory 测试探针。@param loader_factory 测试加载器。@return 应用。
+    """
     runtime_token = token or uuid.uuid4().hex + uuid.uuid4().hex
-    runtime = Runtime(Path(data_dir), transport_factory=transport_factory, test_mode=test_mode)
+    runtime = Runtime(Path(data_dir), transport_factory=transport_factory, test_mode=test_mode,
+                      probe_factory=probe_factory, loader_factory=loader_factory)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -162,8 +172,10 @@ def create_app(data_dir: Path, *, token: str | None = None, transport_factory=No
     async def ports(request: Request):
         """AI:只枚举USB身份，不打开串口。@param request 请求。@return 端口列表。"""
         session_id(request)
+        # AI:Windows 查询串口设备属性可能阻塞，共享采集和续约不能等待系统枚举。
+        devices = await asyncio.to_thread(list_ports.comports)
         return {"ports": [{"port": p.device, "description": p.description, "vid": p.vid, "pid": p.pid,
-                           "serial_number": p.serial_number, "esp_candidate": p.vid == 0x303A} for p in list_ports.comports()]}
+                           "serial_number": p.serial_number, "esp_candidate": p.vid == 0x303A} for p in devices]}
 
     @app.post("/api/connect")
     async def connect(request: Request, body: ConnectInput):
@@ -174,6 +186,38 @@ def create_app(data_dir: Path, *, token: str | None = None, transport_factory=No
     async def disconnect(request: Request):
         """AI:显式断开通信。@param request 请求。@return 状态。"""
         return await runtime.disconnect(session_id(request))
+
+    @app.get("/api/target/profiles")
+    async def target_profiles(request: Request):
+        """AI:查询可离线核对的目标及本机安装情况。@param request 当前会话。@return 型号、存储范围、时钟与上传限制。"""
+        session_id(request)
+        profiles = await asyncio.to_thread(lambda: [
+            {"name": p.name, "flash_kib": p.flash_kib, "ram_kib": p.ram_kib, "pack": p.pack,
+             "levels_mv": p.levels_mv, "installed": p.available()}
+            for p in PROFILES.values()])
+        return {"profiles": profiles, "clocks_hz": CLOCKS, "max_size": MAX_FILE_SIZE}
+
+    @app.get("/api/target/check")
+    async def target_check(request: Request, target: str):
+        """AI:仅验证本机烧录环境，不访问硬件。@param request 当前会话。@param target 型号。@return 已加载的算法。"""
+        session_id(request)
+        return await runtime.target.check(target)
+
+    @app.post("/api/target/image")
+    async def target_image(request: Request, target: str, filename: str):
+        """AI:只接收文件内容，不接受后台路径。@param request 携带文件的请求。@param target 型号。@param filename 文件名。@return 检查摘要。"""
+        client = session_id(request)
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > MAX_FILE_SIZE:
+                raise ToolError("INVALID_IMAGE", "文件超过 8 MiB，请选择需要下载的程序")
+            data.extend(chunk)
+        return await runtime.target.prepare(client, target, filename, bytes(data))
+
+    @app.post("/api/target/stop")
+    async def target_stop(request: Request, body: TargetStopInput):
+        """AI:停止接收，不中断烧录。@param request 当前会话。@param body 启动任务号。@return 当前阶段。"""
+        return runtime.target.stop(session_id(request), body.request_id)
 
     @app.post("/api/firmware/prepare")
     async def prepare_firmware(request: Request, retry: bool = False):
